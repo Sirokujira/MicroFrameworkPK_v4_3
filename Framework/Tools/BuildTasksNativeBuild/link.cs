@@ -303,7 +303,25 @@ namespace Microsoft.SPOT.Tasks.NativeBuild
             String VSINSTALLDIR = Environment.GetEnvironmentVariable("VSINSTALLDIR");
             if (VSINSTALLDIR != null)
             {
-                return Path.Combine(Path.Combine(Path.Combine(VSINSTALLDIR, "VC"), "bin"), ToolName);
+                string legacyPath = Path.Combine(Path.Combine(Path.Combine(VSINSTALLDIR, "VC"), "bin"), ToolName);
+                if (File.Exists(legacyPath))
+                {
+                    return legacyPath;
+                }
+
+                // Visual Studio 2017 and later: VC\Tools\MSVC\<version>\bin\Host<host>\<target>
+                string vcToolsDir = Environment.GetEnvironmentVariable("VCToolsInstallDir");
+                if (!String.IsNullOrEmpty(vcToolsDir))
+                {
+                    string host   = Environment.GetEnvironmentVariable("VSCMD_ARG_HOST_ARCH");
+                    string target = Environment.GetEnvironmentVariable("VSCMD_ARG_TGT_ARCH");
+                    if (String.IsNullOrEmpty(host))   host   = "x86";
+                    if (String.IsNullOrEmpty(target)) target = "x86";
+
+                    return Path.Combine(vcToolsDir, "bin", "Host" + host, target, ToolName);
+                }
+
+                return legacyPath;
             }
             throw new Exception("LINK task does not know where to find linker tool");
         }
