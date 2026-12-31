@@ -394,10 +394,11 @@
         <!-- <CFiles Include="kernel_mem3.c" /> -->
         
         <!-- App -->
-        <CFiles Include="app.c" />
-        <CFiles Include="cli_main.c" />
-        <CFiles Include="cli_motor.c" />
-        <CFiles Include="cli_sensor.c" />
+        <!-- without a Compile item, Toppers.SPOT.System.Targets compiles *.c, including the outdated kernel_cfg.c -->
+        <Compile Include="app.c" />
+        <Compile Include="cli_main.c" />
+        <Compile Include="cli_motor.c" />
+        <Compile Include="cli_sensor.c" />
     </ItemGroup>
 
     <!--
