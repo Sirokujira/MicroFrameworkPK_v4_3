@@ -29,12 +29,12 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # Same cache key as build.yml so both workflows share the download.
       - name: Cache GCC ARM toolchain
         id: cache-gcc
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: C:\tools\gcc-arm
           key: gcc-arm-none-eabi-4_9-2014q4-20141203-win32
