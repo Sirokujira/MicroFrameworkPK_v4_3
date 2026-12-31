@@ -548,7 +548,7 @@ int uItron4_loadAssembly(char *name, char *addr)
 {
 	int fdi;
     char *p;
-	size_t length;
+	ssize_t length;
 	int total = 0;
 
     fdi = open(name, O_RDONLY);
@@ -560,7 +560,7 @@ int uItron4_loadAssembly(char *name, char *addr)
 	p = addr;
 	while((length = read(fdi, p, 512)) > 0)
 	{
-		p += 512;
+		p += length;
 		total += length;
 		if (total >= (128*1024))
 		{
@@ -572,6 +572,7 @@ int uItron4_loadAssembly(char *name, char *addr)
 	if (length < 0)
 	{
 //        LINUXDBG_error("Read error (%d:%s). assembly file = %s.\r\n", errno, strerror(errno), name);
+		close(fdi);
 		return -4;
 	}
 
