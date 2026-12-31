@@ -11,7 +11,7 @@ jobs:
     runs-on: windows-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       # ------------------------------------------------------------------
       # GCC ARM Embedded Toolchain 4.9.3 (2014q4)
@@ -20,7 +20,7 @@ jobs:
       # ------------------------------------------------------------------
       - name: Cache GCC ARM toolchain
         id: cache-gcc
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: C:\tools\gcc-arm
           key: gcc-arm-none-eabi-4_9-2014q4-20141203-win32
@@ -89,7 +89,7 @@ jobs:
       # Upload the hrp2 ELF image produced by the kernel/CLR build
       # ------------------------------------------------------------------
       - name: Upload hrp2 ELF artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         if: success()
         with:
           name: hrp2-release
