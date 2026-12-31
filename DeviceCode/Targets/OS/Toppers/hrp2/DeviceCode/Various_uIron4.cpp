@@ -194,8 +194,10 @@ void MFmain()
 	size = uItron4_loadAssembly(uItron4_assembly, TinyClr_Dat_Start);
 	if (size <= 0)
 	{
-		// LINUXDBG_print("##### MFmain: assembly load Error ! (%d) #####\r\n", size);
-		//return;
+#if !defined(BUILD_RTM)
+		debug_printf("MFmain: failed to load %s (%d)\r\n", uItron4_assembly, size);
+#endif
+		return; // nothing has been allocated yet, so there is nothing to release
 	}
 	// if (LINUXDBG > 3)
 	// {
