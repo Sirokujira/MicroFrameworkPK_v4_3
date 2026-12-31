@@ -78,7 +78,7 @@ void ev3_main_task(intptr_t exinf) {
 	syslog(LOG_NOTICE, "");
 	syslog(LOG_NOTICE, "");
 	syslog(LOG_NOTICE, "   _____   ______ ___  ______");
-	syslog(LOG_NOTICE, "  / __/ | / /_  // _ \/_  __/");
+	syslog(LOG_NOTICE, "  / __/ | / /_  // _ \\/_  __/");
 	syslog(LOG_NOTICE, " / _/ | |/ //_ </ , _/ / /");
 	syslog(LOG_NOTICE, "/___/ |___/____/_/|_| /_/");
 	syslog(LOG_NOTICE, "=============================");

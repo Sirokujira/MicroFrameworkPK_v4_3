@@ -13,6 +13,7 @@
 #include "tl16c550.h"
 #include "chip_config.h"
 #include "serial_mod.h"
+#include "console_dri.h"
 #include "kernel_cfg.h"
 
 static intptr_t uart_opn_por(intptr_t);

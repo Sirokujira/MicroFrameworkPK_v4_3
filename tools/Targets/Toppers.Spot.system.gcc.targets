@@ -310,7 +310,7 @@
     <!-- Toppers Assemble Code build -->
     <!-- $(CC) -c $(CFLAGS) $(KERNEL_CFLAGS) $(KERNEL_ASMOBJS).o $(KERNEL_ASMOBJS).S -->
     <Target Name="ArmAssemble2" Condition="'@(AssemblyFiles)'!=''" Inputs="@(AssemblyFiles)" Outputs="@(AssemblyFiles->'$(OBJ_DIR)\%(FileName).$(OBJ_EXT)')">
-        <Exec Condition="Exists('%(AssemblyFiles.FullPath)')" Command="del /q  $(OBJ_DIR)\%(AssemblyFiles.Filename).$(OBJ_EXT)" ContinueOnError="true" />
+        <Delete Condition="Exists('$(OBJ_DIR)\%(AssemblyFiles.Filename).o')" Files="$(OBJ_DIR)\%(AssemblyFiles.Filename).o" ContinueOnError="true" />
         <!-- <Exec Condition="Exists('%(AssemblyFiles.FullPath)')" Command="$(CC) $(CTOPPERS_EV3_FLAGS) $(CC_CPP_INCS) -I$(SRCDIR)/kernel -o$(OBJ_DIR)\%(AssemblyFiles.Filename).$(OBJ_EXT) %(AssemblyFiles.FullPath)"/> -->
         <!-- http://researchmap.jp/joak1kvz7-1778110/?lang=japanese -->
         <!-- http://researchmap.jp/jo5arkly7-1778110/#_1778110 -->

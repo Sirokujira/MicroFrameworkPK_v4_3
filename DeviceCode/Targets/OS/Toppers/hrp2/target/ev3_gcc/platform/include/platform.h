@@ -11,10 +11,26 @@ extern ER platform_register_driver(const ev3_driver_t *p_driver);
 
 ER platform_soft_reset();
 bool_t platform_is_ready();
+void platform_pause_application(bool_t pause);
+
+/**
+ * Driver initialization called by the main task
+ */
+void initialize_fatfs_dri();
+void initialize_lcd_dri();
+void initialize_console_dri();
+
+/**
+ * EV3RT console
+ */
+void ev3rt_console_start_app();
 
 /**
  * EV3RT configurations
  */
+void ev3rt_load_configuration();
+void ev3rt_put_bluetooth_link_key(const char *addr, const char *link_key);
+bool_t ev3rt_get_bluetooth_link_key(const char *addr, char *link_key);
 extern const char   *ev3rt_bluetooth_local_name;   //!< Name for service discovery
 extern const char   *ev3rt_bluetooth_pin_code;     //!< Pin code for authentication, up to 16 bytes + '\0'
 extern const bool_t *ev3rt_sensor_port_1_disabled; //!< True: use port 1 as a serial port, False: use port 1 as a normal sensor port

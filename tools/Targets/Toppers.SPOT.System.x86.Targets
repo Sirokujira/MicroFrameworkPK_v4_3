@@ -43,7 +43,6 @@
     <ExtraLibs       Include="delayimp.lib"/>
     <ExtraLibs       Include="Msimg32.lib" />
     <ExtraLibs       Include="comsuppw.lib"/>
-    <DelayLoadedDlls Include="dbghelp.dll" />
   </ItemGroup>
 
   <PropertyGroup Condition="'$(Configuration)'=='Debug'">
