@@ -5,452 +5,233 @@
 #include "uItron4API.h"
 #include <fcntl.h>
 #include <unistd.h>   // read(),close()
-#include <signal.h>
-#include <sys/stat.h>
-// #include <sys/time.h> // gettimeofday()
-#include <time.h>
-// #include <semaphore.h>
-#include <ctype.h>    // isdigit(),toupper()
-#include <errno.h>    // EAGAIN
-// #include <getopt.h>
-
-#if defined(MALLOC_ZEROED)
-#define _MAJOR_VER_  5
-#else
-#define _MAJOR_VER_  1
-#endif
-
-#ifdef uItron4_COM_ALWAYS_SER0
-#define MY_SERPORT 0
-#else
-#define MY_SERPORT ComPortNum
-#endif
 
 //
-// import hal_vsnprintf()
+// The kernel dependent part lives in ToppersHRP2_kernel.c, which can only be compiled inside
+// an HRP2 application project because it needs the generated kernel_cfg.h.
+// These weak definitions let the library version of this file link without a kernel.
 //
-
-// extern int uItron4_vsnprintf(char *buffer, size_t size, char *format, va_list arg );
+__attribute__((weak)) unsigned long uItron4_Kernel_Time(void)        { return 0; }
+__attribute__((weak)) void          uItron4_Kernel_Delay(unsigned ms){ (void)ms; }
+__attribute__((weak)) void          uItron4_Kernel_TimerStart(void)  { }
+__attribute__((weak)) void          uItron4_Kernel_TimerStop(void)   { }
 
 // Global datas
 void *guItron4_CustomHeap;
 void *guItron4_Heap;
 jmp_buf guItron4_ResetBuffer;
 
-
 int uItron4_USART_Write( int ComPortNum, const char* Data, size_t size )
 {
-	size_t result = fwrite(Data, size, 1, stdout);
-	return (result > 0 ? size : 0);
+	(void)ComPortNum;
+
+	// newlib's write handler asserts on zero length
+	if (Data == NULL || size == 0) return 0;
+
+	size = fwrite(Data, 1, size, stdout);
+	fflush(stdout);
+
+	return (int)size;
 }
 
 int uItron4_USART_Read( int ComPortNum, char* Data, size_t size )
 {
-	size_t result = fread(Data, size, 1, stdin);
-	return (result > 0 ? size : 0);
-}
+	(void)ComPortNum;
 
+	return (int)fread(Data, 1, size, stdin);
+}
 
 void uItron4_debug_printf( const char* format, ... )
 {
-    char    buffer[256];
-    va_list arg_ptr;
+	char    buffer[256];
+	va_list arg_ptr;
+	int     len;
 
-    va_start( arg_ptr, format );
+	va_start( arg_ptr, format );
+	len = vsnprintf( buffer, sizeof(buffer), format, arg_ptr );
+	va_end( arg_ptr );
 
-	//vsnprintf( buffer, sizeof(buffer)-1, format, arg_ptr );
-	// uItron4_vsnprintf( buffer, sizeof(buffer)-1, (char *) format, arg_ptr );
-
-	fwrite(buffer, strlen(buffer), 1, stdout);
-
-    va_end( arg_ptr );
+	if (len >= (int)sizeof(buffer)) len = sizeof(buffer) - 1;
+	if (len > 0) uItron4_USART_Write( 0, buffer, len );
 }
-
-void uItron4_Debug_CurrentTicks()
-{
-	/*
-	if (LINUXDBG > 0)
-	{
-	    struct timeval now;
-	    if (gettimeofday(&now, NULL) != 0)
-		{
-			LINUXDBG_error("gettimeofday %ld\r\n");
-	    }
-	}
-	*/
-}
-
-///////////////
-//
-// Arithmetics
-//
-double uItron4_ceil(double x)
-{
-    return(ceil(x));
-}
-
-double uItron4_pow(double x, double y)
-{
-	return(pow(x, y));
-}
-
-double uItron4_floor(double x)
-{
-	return(floor(x));}
-
-
-double uItron4_fmod(double x, double y)
-{	return(fmod(x, y));}
 
 ////////////////////////////////////////////////////
 //
-// Dual Timer
+// Arithmetics
 //
-#define TIMER_INTERRUPT_PERIOD (50*1000) // 50 ms 
-//#define TIMER_INTERRUPT_MARGIN 1000 // 1 ms
-#define TIMER_INTERRUPT_MARGIN 333 //
-#define TIMER_INTERRUPT_RETRY (500)
+double uItron4_ceil(double x)            { return ceil(x); }
+double uItron4_pow(double x, double y)   { return pow(x, y); }
+double uItron4_floor(double x)           { return floor(x); }
+double uItron4_fmod(double x, double y)  { return fmod(x, y); }
 
-static long long period = TIMER_INTERRUPT_PERIOD;
-static long long margin = TIMER_INTERRUPT_MARGIN;
-static long long retry  = TIMER_INTERRUPT_RETRY;
-static int ptimer_status;
+////////////////////////////////////////////////////
+//
+// Interrupt mask and timer
+//
+// The .NET MF runtime runs in a task of a user domain, where it can neither mask interrupts nor
+// install a timer interrupt handler. Both are emulated:
+//
+//  - "masked" is the interrupt mask that SmartPtr_IRQ manipulates.
+//  - NETMF_TIMER_TASK (ToppersHRP2_kernel.c) plays the timer interrupt. It has a higher priority
+//    than the task running the CLR and calls uItron4_Time_Tick() every millisecond. It never
+//    blocks while the callbacks run, so the CLR task sees them as atomic, like an interrupt.
+//  - While masked the tick only becomes pending, and is delivered when the CLR task unmasks.
+//
+static volatile int       masked;
+static volatile int       pending;
+static volatile long long compare = HAL_COMPLETION_IDELEVALUE;
 
-// static struct itimerspec ittime;
-// static struct itimerspec itzero;
-// static struct sigaction sigact;
-// static sigset_t masks;
-// static timer_t main_timer;
-static int irql;
-static unsigned int masked;
+// The kernel's clock is 32 bit (it wraps in about 71 minutes), so it is extended to 64 bit here.
+// Only uItron4_Time_Tick() moves the base; readers retry when it moved underneath them.
+static volatile unsigned           tick_sequence;
+static volatile unsigned long long tick_base;
+static volatile unsigned long      tick_last;
 
-// static sem_t sync;
-// static sem_t block;
-// static sem_t timer;
-static void set_mask(unsigned int m);
-static unsigned int get_mask();
-
-static struct dual_timer
+static unsigned long time_delta(unsigned long now, unsigned long last)
 {
-    long long checked;
-    long long set;
-    long long periodic;
-    long long sporadic;
-    long long nearest;
-} master;
+	unsigned long delta = now - last;
 
-long long uItron4_Time_CurrentTicks();
-static void timer_set(long long t);
-static void periodic_timer_set(long long t);
-static void sporadic_timer_set(long long t);
-
-static void timer_zero(struct itimerspec *it)
-{
-	/*
-    it->it_interval.tv_sec = it->it_interval.tv_nsec =
-		it->it_value.tv_sec = it->it_value.tv_nsec = 0;
-	*/
+	// the clock may step back slightly around a tick; do not take that for a wrap around
+	return (delta > 0xFFF00000ul) ? 0 : delta;
 }
 
-static void timer_clear()
-{
-    // if (timer_settime(main_timer, 0, &itzero, NULL) != 0)
-    //{
-    //    LINUXDBG_error("timer_settime\r\n");
-    //}
-}
-
+// microseconds
 long long uItron4_Time_CurrentTicks()
 {
-	/*
-    struct timeval now;
+	unsigned           sequence;
+	unsigned long long now;
 
-    if (gettimeofday(&now, NULL) != 0)
-    {
-		LINUXDBG_error("gettimeofday\r\n");
-		return 0LL;
-    }
-    return(now.tv_sec * 1000000LL + now.tv_usec);
-	*/
-
-	return 0;
-}
-
-// #define print_master(a) \
-// 	do { \
-// 	 if (LINUXDBG > 5) \
-//      LINUXDBG_print("CHK:%06lld, SET:%06lld, PER:%06lld, SPO:%06lld, NEA:%06lld\r\n", \
-//       master.checked, \
-//       master.set, \
-//       master.periodic, \
-//       master.sporadic, \
-//       master.nearest); \
-//    } while (0)
-
-void sporadic_handler()
-{
-    // print_master();
-}
-
-void periodic_handler()
-{
-    // print_master();
-
-	if (ptimer_status)
-    {
-		periodic_timer();
-    }
-}
-
-static void timer_handler(int sig)
-{
-    long long now = uItron4_Time_CurrentTicks();
-    master.checked = now;
-
-    // if(sig != SIGALRM) return;
-
-	/*
-	if (sem_trywait(&timer) == EAGAIN)
+	do
 	{
-		timer_set(retry);
+		sequence = tick_sequence;
+		now      = tick_base + time_delta(uItron4_Kernel_Time(), tick_last);
 	}
-	else // got sem
-	{
-		irql = 1;
-        if (now >= master.sporadic)
-        {
-            sporadic_handler();
-            master.nearest = master.periodic;
-            master.sporadic = HAL_COMPLETION_IDELEVALUE;
-        }
-        if (now >= master.periodic)
-        {
-            master.periodic = now + period; // tentative set befor evaluate
-            master.nearest =
-                master.periodic > master.sporadic ? master.sporadic : master.periodic;
-            periodic_handler();
-        }
-        periodic_timer_set(master.nearest - now);
-		irql = 0;
-		sem_post(&timer);
-    }
-	*/
+	while (sequence != tick_sequence);
+
+	return (long long)now;
 }
 
-static void timer_set(long long t)
+static void fire_due_timers(void)
 {
-    int sec, usec;
-	long long t_original = t;
+	masked = 1;
 
-    if (t < margin) // 1ms
-    {
-        t = margin; // at least 1 ms to next timer
-    }
-    timer_clear();
-    // timer_zero(&ittime);
-    usec = t % 1000000;
-    sec = t / 1000000;
-//     ittime.it_value.tv_sec = sec;      // set secs
-//     ittime.it_value.tv_nsec = usec * 1000; // set nsecs
-
-    // if (timer_settime(main_timer, 0, &ittime, NULL) != 0)
-    // {
-    //    LINUXDBG_error("timer_settime\r\n");
-    //}
-}
-
-static void periodic_timer_set(long long t)
-{
-    long long now = uItron4_Time_CurrentTicks();
-    long long notify;
-
-    if (t <= 0)
-    {
-//	    LINUXDBG_error("SET Invalid value: %lld\r\n", t);
-        t = 1; // at least 1 ms to next timer
-		// uItron4_assert(0);
-    }
-    notify = now + t;
-
-	if (irql == 0)
+	do
 	{
-	    // sem_wait(&timer);
+		pending = 0;
+
+		// a callback, or the scheduling of the next one, sets a new compare value
+		while (uItron4_Time_CurrentTicks() >= compare)
+		{
+			compare = HAL_COMPLETION_IDELEVALUE;
+			periodic_timer();
+		}
 	}
-	
-    master.periodic = notify;
+	while (pending);
 
-    if (notify > master.sporadic)
-    {
-        master.nearest = master.sporadic;
-    }
-    else
-    {
-        master.nearest = notify;
-    }
-    now = uItron4_Time_CurrentTicks();
-    master.set = now;
-    timer_set(master.nearest - now);
-
-	if (irql == 0)
-	{
-	    // sem_post(&timer);
-	}
+	masked = 0;
 }
 
-static void sporadic_timer_set(long long t)
+// called from NETMF_TIMER_TASK
+void uItron4_Time_Tick(void)
 {
-    long long now = uItron4_Time_CurrentTicks();
-    long long notify;
-    int update_needed = 0;
+	unsigned long now   = uItron4_Kernel_Time();
+	unsigned long delta = time_delta(now, tick_last);
 
-    if (t <= 0)
-    {
-//	    LINUXDBG_error("SET Invalid value: %lld\r\n", t);
-        t = 1; // at least 1 ms to next timer
-		// uItron4_assert(0);
-    }
-    notify = now + t;
-
-	if (irql == 0)
+	if (delta != 0)
 	{
-	    // sem_wait(&timer);
+		tick_base += delta;
+		tick_last  = now;
+		tick_sequence++;
 	}
-    master.sporadic = notify;
 
-    if (notify > master.periodic)
-    {
-        master.nearest = master.periodic;
-    }
-    else
-    {
-        update_needed = 1;
-        master.nearest = notify;
-    }
-
-    if (update_needed)
-    {
-        now = uItron4_Time_CurrentTicks();
-        master.set = now;
-        timer_set(master.nearest - now);
-    }
-	if (irql == 0)
+	if ((long long)tick_base >= compare)
 	{
-	    // sem_post(&timer);
+		if (masked) pending = 1;
+		else        fire_due_timers();
 	}
-}
-
-int periodic_start()
-{
-    ptimer_status = 1;
-
-	periodic_timer_set(period);
-
-	return 0;
-}
-
-void periodic_terminate()
-{
-    ptimer_status = 0;
-
-	// timer clear
-    // if (timer_settime(main_timer, 0, &itzero, NULL) != 0)
-    //{
-	//    LINUXDBG_error("timer_settime\r\n");
-	//	return;
-    // }
-    master.periodic = HAL_COMPLETION_IDELEVALUE;
-    master.sporadic = HAL_COMPLETION_IDELEVALUE;
-    master.nearest = HAL_COMPLETION_IDELEVALUE;
 }
 
 void uItron4_Time_Init()
 {
-    // timer_zero(&ittime);
-    // // itzero = ittime;
+	uItron4_Kernel_TimerStop();
 
-//    sigact.sa_handler = timer_handler;
-//    sigact.sa_flags = 0;
-    //sigemptyset(&sigact.sa_mask);
-    // sigemptyset(&masks);
-    // sigaddset(&masks, SIGALRM);
-    masked = 0;
+	masked        = 0;
+	pending       = 0;
+	compare       = HAL_COMPLETION_IDELEVALUE;
+	tick_base     = 1; // completions treat time 0 as invalid
+	tick_last     = uItron4_Kernel_Time();
+	tick_sequence++;
 
-    //if (sigaction(SIGALRM, &sigact, NULL) != 0)
-    //{
-	//    LINUXDBG_error("sigaction\r\n");
-	//	return;
-    //}
-    // if (timer_create(CLOCK_REALTIME, NULL,&main_timer) != 0)
-    // {
-	//    LINUXDBG_error("main_timer_create\r\n");
-	// 	return;
-    // }
-	// timer clear
-    // if (timer_settime(main_timer, 0, &itzero, NULL) != 0)
-    // {
-	//    LINUXDBG_error("timer_settime\r\n");
-	//	return;
-    // }
-
-    master.periodic = HAL_COMPLETION_IDELEVALUE;
-    master.sporadic = HAL_COMPLETION_IDELEVALUE;
-    master.nearest = HAL_COMPLETION_IDELEVALUE;
-
-	//semaphore
-    // sem_init(&sync, 0, 1);
-    // sem_init(&block, 0, 1);
-    // sem_init(&timer, 0, 1);
-
-    // if (periodic_start() != 0)
-	// {
-    //     LINUXDBG_error("periodic_start\r\n");
-	// 	return;
-	// }
+	uItron4_Kernel_TimerStart();
 }
 
 void uItron4_Time_Exit()
 {
-	// timer clear
-    // if (timer_settime(main_timer, 0, &itzero, NULL) != 0)
-    // {
-    //    LINUXDBG_error("timer_settime\r\n");
-	//	return;
-    // }
-	
-	// timer delete
-    // if (timer_delete(main_timer) != 0)
-    // {
-    //     LINUXDBG_error("timer_delete\r\n");
-	//	return;
-    // }
+	uItron4_Kernel_TimerStop();
 
-	periodic_terminate();
-
-	//semaphore
-    // sem_destroy(&timer);
-    // sem_destroy(&block);
-    // sem_destroy(&sync);
+	compare = HAL_COMPLETION_IDELEVALUE;
+	pending = 0;
 }
 
 void uItron4_Time_SetCompare(unsigned long long CompareValue)
 {
-	long long estimate = CompareValue - uItron4_Time_CurrentTicks(); // usecs
+	int state = masked;
 
-	if (estimate <= 0)
-	{
-		// if (LINUXDBG > 2)
-			// LINUXDBG_print("estimate<=0:%lld\r\n", estimate);
-		return;
-	}
-	sporadic_timer_set(estimate);
+	// 64 bit stores are not atomic; keep the timer task away
+	masked  = 1;
+	compare = (long long)CompareValue;
+	if (uItron4_Time_CurrentTicks() >= compare) pending = 1;
+
+	if (!state) uItron4_InterruptEnable();
 }
 
 void uItron4_Time_Sleep_MicroSeconds(unsigned long uSec)
 {
-	//if (LINUXDBG > 1)
-		// LINUXDBG_print("arg = %0lu\r\n", uSec);
+	unsigned long start = uItron4_Kernel_Time();
 
-	// usleep(uSec);
+	if (uSec >= 1000) uItron4_Kernel_Delay(uSec / 1000);
+
+	while (time_delta(uItron4_Kernel_Time(), start) < uSec);
+}
+
+int uItron4_InterruptsAreEnabled(void)
+{
+	return !masked;
+}
+
+void uItron4_InterruptEnable(void)
+{
+	masked = 0;
+
+	if (pending) fire_due_timers();
+}
+
+void uItron4_InterruptDisable(void)
+{
+	masked = 1;
+}
+
+////////////////////////////////////////////////////
+//
+// CPU
+//
+
+// Waits for the next timer. Called with interrupts masked and returns with them masked, like a
+// "wait for interrupt" instruction: the caller unmasks afterwards and gets the pending timer.
+#define MAX_SLEEP_MSEC 100
+
+void uItron4_CPU_Sleep(void)
+{
+	long long wait;
+
+	if (pending) return;
+
+	wait = compare - uItron4_Time_CurrentTicks();
+	if (wait <= 0) return;
+
+	wait = (wait + 999) / 1000;
+
+	uItron4_Kernel_Delay(wait > MAX_SLEEP_MSEC ? MAX_SLEEP_MSEC : (unsigned)wait);
 }
 
 void uItron4_CPU_Change_State(int status)
@@ -460,25 +241,15 @@ void uItron4_CPU_Change_State(int status)
 	case RESTART:
 		uItron4_CPU_Restart();
 		break;
-
-	case HIBERNATE:
-		// do nothing
-		break;
-
 	case SHUTDOWN:
 		uItron4_CPU_Shutdown();
 		break;
-
 	default:
 		break;
 	}
 }
 
-void uItron4_CPU_Sleep(void)
-{
-	// pause();
-}
-
+// These two return to MFmain(), so they must only be called from the task that runs it.
 void uItron4_CPU_Restart(void)
 {
 	longjmp(guItron4_ResetBuffer, RESTART);
@@ -491,212 +262,32 @@ void uItron4_CPU_Shutdown(void)
 	/* NOTREACHED */
 }
 
-int uItron4_InterruptsAreEnabled(void)
-{
-	return(!masked);
-}
-
-void uItron4_InterruptEnable(void)
-{
-	if (!uItron4_InterruptsAreEnabled())
-	{
-		// if (irql == 0)
-		    // sigprocmask(SIG_BLOCK, &masks, NULL);
-
-	    // sem_wait(&sync);
-		masked = 0;
-		// sem_post(&block);
-	    // sem_post(&sync);
-
-		// if (irql == 0)
-			// sigprocmask(SIG_UNBLOCK, &masks, NULL);
-	}
-}
-
-void uItron4_InterruptDisable(void)
-{
-	if (uItron4_InterruptsAreEnabled())
-	{
-		// if (irql == 0)
-		    // sigprocmask(SIG_BLOCK, &masks, NULL);
-
-	    // sem_wait(&sync);
-		masked = 1;
-	    // sem_wait(&block);
-	    // sem_post(&sync);
-
-		// if (irql == 0)
-			// sigprocmask(SIG_UNBLOCK, &masks, NULL);
-	}
-}
-
-///////////////
-//
-// Memories
-//
-void*  uItron4_allocHeap(void)         { return  malloc( (size_t) UITRON4_HEAP_SIZE ); }
-void*  uItron4_allocCustomHeap(void)   { return  malloc( (size_t) UITRON4_CUSTOM_HEAP_SIZE ); }
-size_t uItron4_HeapSize(void)          { return  UITRON4_HEAP_SIZE; }
-size_t uItron4_CustomHeapSize(void)    { return  UITRON4_CUSTOM_HEAP_SIZE; }
-void   uItron4_freeHeap ( void*  ptr ) {         free ( ptr ); }
-
-///////////////
+////////////////////////////////////////////////////
 //
 // Assembly IOs
 //
-int uItron4_loadAssembly(char *name, char *addr)
+// Returns the size of the file, or a negative value: -2 open, -3 too big, -4 read error
+//
+int uItron4_loadAssembly(char *name, char *addr, int size)
 {
 	int fdi;
-    char *p;
-	ssize_t length;
+	int length;
 	int total = 0;
 
-    fdi = open(name, O_RDONLY);
-	if (fdi < 0)
+	fdi = open(name, O_RDONLY);
+	if (fdi < 0) return -2;
+
+	while (total < size)
 	{
-//        LINUXDBG_error("Open error (%d:%s). assembly file = %s.\r\n", errno, strerror(errno), name);
-		return -2;
-	}
-	p = addr;
-	while((length = read(fdi, p, 512)) > 0)
-	{
-		p += length;
+		length = read(fdi, addr + total, (size - total) < 512 ? (size - total) : 512);
+		if (length <= 0) break;
 		total += length;
-		if (total >= (128*1024))
-		{
-//	        LINUXDBG_error("Too big assembly file, over 512*1024 = %s.\r\n", name);
-			close(fdi);
-			return -3;
-		}
 	}
-	if (length < 0)
-	{
-//        LINUXDBG_error("Read error (%d:%s). assembly file = %s.\r\n", errno, strerror(errno), name);
-		close(fdi);
-		return -4;
-	}
+
+	if (total >= size) total = -3; // no room for an end mark: treat as too big
+	else if (length < 0) total = -4;
 
 	close(fdi);
 
 	return total;
-}
-
-///////////////
-//
-// Load options
-//
-int uItron4_opt_ticks;        //'T'
-int uItron4_opt_ticks_number = 20;
-int uItron4_opt_wait;         //'W'
-int uItron4_opt_wait_ms = 1;
-int uItron4_opt_assert = 1;   //'E' or 'X'
-
-// int uItron4_load_options(int ac, char **av)
-int uItron4_load_options()
-{
-    int opt;
-
-// 	while((opt = getopt(ac, av, "dDeEf:F:t:T:w:W:xXzZ")) != -1)
-//     {
-//         switch (toupper(opt)) {
-//         case 'D':
-// #if !defined(BUILD_RTM)
-//             uItron4_debug++;
-// #endif
-//             break;
-//         case 'Z':
-// #if !defined(BUILD_RTM)
-//             uItron4_debug = 0;
-// #endif
-//             break;
-//         case 'T':
-//             uItron4_opt_ticks++;    //'T'
-//             if (isdigit(*optarg))
-//             {
-//                 uItron4_opt_ticks_number = atoi(optarg);
-//             }
-//             else while((toupper(*optarg)) == 'T')
-//                 {
-//                     uItron4_opt_ticks++;
-//                     optarg++;
-//                 }
-//             break;
-//         case 'W':
-//             uItron4_opt_wait++;     //'W'
-//             if (isdigit(*optarg))
-//             {
-//                 uItron4_opt_wait_ms = atoi(optarg);
-//             }
-//             else while((toupper(*optarg)) == 'W')
-//                 {
-//                     uItron4_opt_wait++;
-//                     optarg++;
-//                 }
-//             if (uItron4_opt_wait_ms == 0)
-//                 uItron4_opt_wait_ms = uItron4_opt_wait * 100; // msec
-//             break;
-// 
-//         case 'E':
-//             uItron4_opt_assert++;
-//             break;
-//         case 'X':
-//             uItron4_opt_assert = 0;
-//             break;
-//         case 'F':
-//             uItron4_assembly = optarg;
-//             break;
-// 
-//         case '?': /* '?' */
-//         default:
-//             fprintf(stderr, "Usage: %s [-t nsecs] [-n] name\n",
-//                 av[0]);
-//             exit(EXIT_FAILURE);
-//         }
-//     }
-
-// 	if (LINUXDBG > 1)
-// 	{
-// 	    LINUXDBG_print("ac=%d, optind=%d\n", ac, optind);
-// 	}
-//     if (optind > ac)
-//     {
-//         LINUXDBG_error("Expected argument after options\n");
-//         exit(EXIT_FAILURE);
-//     }
-//     else if (optind < ac)
-//     {
-//         uItron4_assembly = av[optind];
-//     }
-
-    //
-    // uItron4_opt_ticks == 1,2,3,...
-    // uItron4_opt_ticks_number == 0~100000...
-    //
-    if (uItron4_opt_ticks_number > 0)
-    {
-        // direct number setting of msec
-        period = uItron4_opt_ticks_number * 1000;
-    }
-    else if (uItron4_opt_ticks > 0)
-    {
-        // 100 msec base setting
-        period = uItron4_opt_ticks * 100 * 1000;
-    }
-
-#if !defined(BUILD_RTM)
-	if (LINUXDBG > 0)
-	{
-	    // LINUXDBG_print("assembly = %s\r\n", uItron4_assembly);
-
-		// LINUXDBG_print("timer:%d\r\n", period);
-		// LINUXDBG_print("ticks:%d\r\n", uItron4_opt_ticks);
-		// LINUXDBG_print("ticks_number:%d\r\n", uItron4_opt_ticks_number);
-		// LINUXDBG_print("wait:%d\r\n", uItron4_opt_wait);
-		// LINUXDBG_print("wait_ms:%d\r\n", uItron4_opt_wait_ms);
-		// LINUXDBG_print("assert:%d\r\n", uItron4_opt_assert);
-		// LINUXDBG_print("debug:%d\r\n", uItron4_debug);
-	}
-#endif
-	// return optind;
-	return 0;
 }

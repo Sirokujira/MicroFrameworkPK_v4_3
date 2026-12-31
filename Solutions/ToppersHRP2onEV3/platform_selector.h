@@ -36,8 +36,8 @@
 
 #define SYSTEM_CLOCK_HZ                 30000000
 #define CLOCK_COMMON_FACTOR             1000000
-#define SLOW_CLOCKS_PER_SECOND          16000000
-#define SLOW_CLOCKS_TEN_MHZ_GCD         2000000
+#define SLOW_CLOCKS_PER_SECOND          1000000   // get_utm() counts microseconds
+#define SLOW_CLOCKS_TEN_MHZ_GCD         1000000
 #define SLOW_CLOCKS_MILLISECOND_GCD     1000
 
 #define SRAM1_MEMORY_Base   0x08000000

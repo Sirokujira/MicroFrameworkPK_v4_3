@@ -350,7 +350,7 @@
     </Target>
     
     <!-- Kernel -->
-    <Target Name="ArmBuildLib3" Condition="'$(OutputType)'=='Kernel'" DependsOnTargets="kernel_cfg1;ArmAssemble2;kernel_cfg2;FindCompileFilesExistence;FindFastCompileFilesExistence;DelBuildLib2;ArmCompileC2;ArmCompileCPP;CreateLibManifest;libkernel;kernel_cfg3;$(ExtraTargets);">
+    <Target Name="ArmBuildLib3" Condition="'$(OutputType)'=='Kernel'" DependsOnTargets="kernel_cfg1;ArmAssemble2;kernel_cfg2;FindCompileFilesExistence;FindFastCompileFilesExistence;DelBuildLib2;ArmCompileC2;ArmCompileCPP;CreateLibManifest;libkernel;netmf_link;kernel_cfg3;$(ExtraTargets);">
     <!-- <Target Name="ArmBuildLib3" Condition="'$(OutputType)'=='Kernel'" DependsOnTargets="FindCompileFilesExistence;FindFastCompileFilesExistence;DelBuildLib2;ArmCompileC;ArmCompileCPP;ArmAssemble;CreateLibManifest;$(ExtraTargets);"> -->
         <!-- base hello ev3 -->
         <!-- All -->
@@ -364,7 +364,7 @@
             endif
         -->
         <!-- delete build error file -->
-        <Exec WorkingDirectory="$(OBJ_DIR)" Command="@$(CC) $(CTOPPERS_EV3_FLAGS) -nostdlib $(LDFLAGS) -o hrp2 $(TOPPERS_START_OBJS) app.o $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o $(TOPPERS_KERNEL_OBJS) $(TOPPERS_KERNEL_LIBS) chip_timer.o" />
+        <Exec WorkingDirectory="$(OBJ_DIR)" Command="@$(CC) $(CTOPPERS_EV3_FLAGS) -nostdlib $(LDFLAGS) -o hrp2 $(TOPPERS_START_OBJS) app.o $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o $(TOPPERS_KERNEL_OBJS) $(NETMF_LINK) $(TOPPERS_KERNEL_LIBS) $(NETMF_LINK_END) chip_timer.o" />
         <Exec WorkingDirectory="$(OBJ_DIR)" Command="@$(NM) -n hrp2 > hrp2.syms "/>
         
         <!-- <Exec WorkingDirectory="$(OBJ_DIR)" Command="diff cfg3_out.syms hrp2.syms" /> -->
@@ -377,6 +377,33 @@
         <!-- <Exec WorkingDirectory="$(OBJ_DIR)" Command="powershell -NonInteractive -executionpolicy Unrestricted -command &quot;Compare-Object $(cat cfg2_out.syms) $(cat hrp2.syms)&quot;"/> -->
     </Target>
     
+    <!--
+        Projects that define NetmfObjs / NetmfIndependentLibs / NetmfLibs get the .NET MF runtime linked in.
+        The list is passed in a response file because the command line would become too long for cmd.exe;
+        backslashes are escape characters in there.
+    -->
+    <Target Name="netmf_link" Condition="'@(NetmfObjs)'!=''">
+        <ItemGroup>
+            <NetmfLibFiles Include="@(NetmfIndependentLibs->'$(PLATFORM_INDEPENDENT_LIB_DIR)/%(Identity)');@(NetmfLibs->'$(LIB_DIR)/%(Identity)')" />
+            <NetmfMissingLibs Include="@(NetmfLibFiles)" Condition="!Exists('%(NetmfLibFiles.FullPath)')" />
+        </ItemGroup>
+        <Error Condition="'@(NetmfMissingLibs)'!=''" Text="Build Solutions/ToppersHRP2onEV3/TinyCLR/TinyCLR.proj first. Missing: @(NetmfMissingLibs, ' ')" />
+        <PropertyGroup>
+            <NETMF_LINK_LIBS>@(NetmfLibFiles->'"%(FullPath)"', ' ')</NETMF_LINK_LIBS>
+            <NETMF_LINK>@netmf_link.rsp</NETMF_LINK>
+            <NETMF_LINK_END>-Wl,--end-group</NETMF_LINK_END>
+        </PropertyGroup>
+        <ItemGroup>
+            <!-- the runtime uses 2-byte wchar_t; it does not exchange wide strings with libc -->
+            <NetmfLinkLine Include="-Wl,--no-wchar-size-warning" />
+            <NetmfLinkLine Include="@(NetmfObjs->'%(Identity).$(OBJ_EXT)')" />
+            <NetmfLinkLine Include="uItron4API.o;ToppersHRP2_kernel.o" />
+            <NetmfLinkLine Include="-Wl,--start-group" />
+            <NetmfLinkLine Include="$(NETMF_LINK_LIBS.Replace('\', '/'))" />
+        </ItemGroup>
+        <WriteLinesToFile File="$(OBJ_DIR)/netmf_link.rsp" Lines="@(NetmfLinkLine)" Overwrite="true" />
+    </Target>
+
     <Target Name="module_cfg1">
         <Exec Command="@$(CFG) --pass=1 --kernel=$(TOPPERS_OSTYPE) $(CFGINCLUDE) $(CFG_MODULE_TABS) $(APPL_CFG)" />
         
@@ -451,7 +478,7 @@
     
     <Target Name="kernel_mem_usePass3">
         <!-- Add library (must : libkernel.a) -->
-        <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(CC) $(CFG2_OUT_LDFLAGS) -nostdlib -o $(CFG2_OUT) app.o $(TOPPERS_START_OBJS) $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o $(TOPPERS_KERNEL_LIBS) chip_timer.o" />
+        <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(CC) $(CFG2_OUT_LDFLAGS) -nostdlib -o $(CFG2_OUT) app.o $(TOPPERS_START_OBJS) $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o $(NETMF_LINK) $(TOPPERS_KERNEL_LIBS) $(NETMF_LINK_END) chip_timer.o" />
         
         <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(NM) -n $(CFG2_OUT) > cfg2_out.syms" />
         <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(FROMELF) -O srec -S $(CFG2_OUT) cfg2_out.srec" />
@@ -476,7 +503,7 @@
         <!-- NG(LINK) -->
         <!-- <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(LINK) $(CTOPPERS_EV3_FLAGS) $(CFG3_OUT_LDFLAGS) -o $(CFG3_OUT) $(START_OBJS) $(APPL_OBJS) $(SYSSVC_OBJS) $(CFG3_OBJS) $(ALL_LIBS) -lm $(END_OBJS) "/> -->
         <!-- <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(CC) $(TOPPERS_KERNEL_LIBS) $(CFG3_OUT_LDFLAGS) -o $(CFG3_OUT) app.o $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o" /> -->
-        <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(CC) $(CFG3_OUT_LDFLAGS) -nostdlib -o $(CFG3_OUT) app.o $(TOPPERS_START_OBJS) $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o $(TOPPERS_KERNEL_LIBS) chip_timer.o" />
+        <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(CC) $(CFG3_OUT_LDFLAGS) -nostdlib -o $(CFG3_OUT) app.o $(TOPPERS_START_OBJS) $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o $(NETMF_LINK) $(TOPPERS_KERNEL_LIBS) $(NETMF_LINK_END) chip_timer.o" />
         
         <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(NM) -n $(CFG3_OUT) > cfg3_out.syms" />
         <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(FROMELF) -O srec -S $(CFG3_OUT) cfg3_out.srec" />
@@ -500,7 +527,7 @@
         <!-- <Exec Command="$(LINK) $(CTOPPERS_EV3_FLAGS) $(CFG2_OUT_LDFLAGS) -o $(CFG2_OUT) $(START_OBJS) $(APPL_OBJS) $(SYSSVC_OBJS) $(CFG2_OBJS) $(ALL_LIBS) $(END_OBJS)" /> -->
         <!-- NG(LINK) -->
         <!-- <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(LINK) -o cfg2_out kernel_cfg.o kernel_mem2.o analog_dri.o banner.o bluetooth_dri.o bluetooth_init_cc2560_2.44.o bluetooth_spp_slave.o brick_dri.o bt_control_cc256x.o btstack_memory.o cfg1_out.o cli_main.o cli_motor.o cli_sensor.o console_dri.o console_menu.o cp15.o diskio.o driver_debug.o driver_interface_brick.o driver_interface_filesys.o driver_interface_sound.o edma.o ev3_hacks.o ev3cyclic_dri.o ev3exception.o ev3main.o ev3rt_config.o fatfs_dri.o fatfs_syscall.o ff.o gpio_dri.o hci.o hci_cmds.o hci_dump.o hci_transport_h4_dma.o hires_alarm.o hires_cyclic.o l2cap.o l2cap_signaling.o lcd_font.o lcd_spi.o linked_list.o log_output.o logtask.o memory_pool.o minIni.o mmcsd.o mmcsd_dri.o mmcsd_rw.o mmcsdlib.o motor_dri.o newlib_dri.o pru.o pru_suart.o psc.o remote_device_db_memory.o rfcomm.o run_loop.o run_loop_toppers.o sdp.o sdp_client.o sdp_parser.o sdp_query_rfcomm.o sdp_util.o serial.o serial_mod.o soc_cache.o soc_edma.o sound_dri.o spi.o startup.o strerror.o suart_api.o suart_utils.o syslog.o t_perror.o tl16c550.o tlsf.o uart.o uart_dri.o unicode.o utils.o vasyslog.o mmcsd_proto.o $(TOPPERS_KERNEL_OBJS) $(GNU_TOOLS_BIN)\..\arm-none-eabi\lib\libm.a $(GNU_TOOLS_BIN)\..\arm-none-eabi\lib\libc.a $(GNU_TOOLS_BIN)\..\lib\gcc\arm-none-eabi\$(GCC_VER)\libgcc.a $(GNU_TOOLS_BIN)\..\lib\gcc\arm-none-eabi\$(GCC_VER)\ibkernel.a" /> -->
-        <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(CC) $(CFG2_OUT_LDFLAGS) -nostdlib -o $(CFG2_OUT) app.o $(TOPPERS_START_OBJS) $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o $(TOPPERS_KERNEL_LIBS) chip_timer.o" />
+        <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(CC) $(CFG2_OUT_LDFLAGS) -nostdlib -o $(CFG2_OUT) app.o $(TOPPERS_START_OBJS) $(TOPPERS_APPL_OBJS) $(TOPPERS_DRIVER_OBJS) $(SYSSVC_OBJS) lcd_dri.o ev3exception.o core_config.o $(NETMF_LINK) $(TOPPERS_KERNEL_LIBS) $(NETMF_LINK_END) chip_timer.o" />
         
         <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(NM) -n $(CFG2_OUT) > cfg2_out.syms" />
         <Exec WorkingDirectory="$(OBJ_DIR)" Command="$(FROMELF) -O srec -S $(CFG2_OUT) cfg2_out.srec" />
