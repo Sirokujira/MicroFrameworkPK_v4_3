@@ -28,7 +28,7 @@
 
 #define UITRON4_HEAP_SIZE        ((1024*1024)+(256*1024)) // 1.25MB, managed heap
 #define UITRON4_CUSTOM_HEAP_SIZE (256*1024)               // private_malloc()
-#define UITRON4_ASSEMBLY_SIZE    (512*1024)               // TINYCLR.DAT
+#define UITRON4_ASSEMBLY_SIZE    (512*1024)               // TINYCLR.DAT and APP.PE
 
 extern void *guItron4_CustomHeap;
 extern void *guItron4_Heap;
@@ -104,7 +104,10 @@ extern void uItron4_debug_printf( const char* format, ... );
 extern void periodic_timer();
 
 // Runs the .NET MF runtime. Returns 0 when the managed program ended,
-// or a negative value when TINYCLR.DAT could not be loaded.
+// 1 when it ended but there was no managed program (APP.PE) to run, or a
+// negative value when a file could not be loaded:
+//   TINYCLR.DAT  -1 empty, -2 not found, -3 too big, -4 read error
+//   APP.PE                              -13 too big, -14 read error
 extern int MFmain(void);
 
 #ifdef __cplusplus

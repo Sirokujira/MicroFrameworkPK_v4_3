@@ -142,9 +142,30 @@ static void StopRuntime()
 	HAL_Time_Uninitialize(); // stops NETMF_TIMER_TASK
 }
 
+// Returns the size of the assemblies at the start of the buffer. This can be
+// less than the file size: the tools pad TINYCLR.DAT, and the runtime stops
+// looking for assemblies at the padding.
+static int GetAssembliesSize( const char* start, int size )
+{
+	const int headerSize = 124; // sizeof(CLR_RECORD_ASSEMBLY)
+	const int endOfTable = 100; // startOfTables[TBL_EndOfAssembly]
+	int pos = 0;
+
+	while (pos + headerSize <= size && memcmp(start + pos, "MSSpot1", 8) == 0)
+	{
+		UINT32 length = *(const UINT32*)(start + pos + endOfTable);
+
+		if (length < (UINT32)headerSize || length > (UINT32)(size - pos)) break; // damaged
+		pos += (length + 3) & ~3;
+	}
+
+	return pos;
+}
+
 int MFmain()
 {
 	int size;
+	int appSize;
 
 	uItron4_assembly = (char *) "TINYCLR.DAT";
 
@@ -160,6 +181,18 @@ int MFmain()
 
 	// the previous run may have loaded a bigger file
 	memset(TinyClr_Dat_Start + size, 0, UITRON4_ASSEMBLY_SIZE - size);
+
+	// the managed program goes right behind the system assemblies; without it
+	// the runtime starts and ends at once
+	size = GetAssembliesSize(TinyClr_Dat_Start, size);
+	appSize = uItron4_loadAssembly((char *) "APP.PE", TinyClr_Dat_Start + size, UITRON4_ASSEMBLY_SIZE - size);
+	if (appSize < 0 && appSize != -2)
+	{
+#if !defined(BUILD_RTM)
+		debug_printf("MFmain: failed to load APP.PE (%d)\r\n", appSize);
+#endif
+		return appSize - 10;
+	}
 
 	// CPU_Reset() and CPU_Halt() come back here through longjmp()
 	switch (setjmp(guItron4_ResetBuffer))
@@ -191,7 +224,7 @@ int MFmain()
 
 	StopRuntime();
 
-	return 0;
+	return (appSize > 0) ? 0 : 1;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////

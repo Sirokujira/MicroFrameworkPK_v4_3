@@ -489,6 +489,11 @@
         <NetmfLibs Include="MyFirstLibrary.$(LIB_EXT)" />
         <NetmfLibs Include="InteropAssembliesTable.$(LIB_EXT)" />
     </ItemGroup>
+
+    <!-- the C# program, goes to APP.PE next to hrp2 -->
+    <PropertyGroup>
+        <NetmfProgramProject>HelloEV3\HelloEV3.csproj</NetmfProgramProject>
+    </PropertyGroup>
     
     <Import Project="$(SPOCLIENT)/tools/targets/Toppers.SPOT.System.Targets" />
     <!-- <Import Project="$(SPOCLIENT)/tools/targets/Toppers.Spot.system.gcc.targets" /> -->

@@ -86,10 +86,10 @@ jobs:
           )
 
       # ------------------------------------------------------------------
-      # Upload the hrp2 ELF image produced by the kernel/CLR build and the
-      # assemblies it loads at startup (TINYCLR.DAT)
+      # Upload the hrp2 ELF image produced by the kernel/CLR build, the
+      # assemblies it loads at startup (TINYCLR.DAT) and the C# program (APP.PE)
       # ------------------------------------------------------------------
-      - name: Upload hrp2 and TINYCLR.DAT
+      - name: Upload hrp2, TINYCLR.DAT and APP.PE
         uses: actions/upload-artifact@v6
         if: success()
         with:
@@ -97,4 +97,5 @@ jobs:
           path: |
             BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\hrp2
             BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\TINYCLR.DAT
+            BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\APP.PE
           if-no-files-found: error
