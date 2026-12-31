@@ -387,10 +387,11 @@
         <!-- <CFiles Include="module_cfg.c" /> -->
         <!-- <HFiles Include="module_cfg.h" /> -->
         <!-- BUILD_Kernel -->
-        <CFiles Include="kernel_cfg.c" />
+        <!-- the kernel_cfg2/kernel_cfg3 targets generate and compile these in OBJ_DIR; the copies here are outdated -->
+        <!-- <CFiles Include="kernel_cfg.c" /> -->
         <!-- <CFiles Include="kernel_mem.c" /> -->
-        <CFiles Include="kernel_mem2.c" />
-        <CFiles Include="kernel_mem3.c" />
+        <!-- <CFiles Include="kernel_mem2.c" /> -->
+        <!-- <CFiles Include="kernel_mem3.c" /> -->
         
         <!-- App -->
         <CFiles Include="app.c" />
