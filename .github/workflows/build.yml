@@ -97,7 +97,17 @@ jobs:
           $g.Write($b, 0, $b.Length); $g.Close()
           $s = [Convert]::ToBase64String($m.ToArray())
           for ($i = 0; $i -lt $s.Length; $i += 1000) { "DATB64:" + $s.Substring($i, [Math]::Min(1000, $s.Length - $i)) }
-          Get-ChildItem "BuildOutput\ARM" -Recurse -Include "*InteropAssembliesTable*.cpp" | ForEach-Object { "TBL:$($_.FullName)"; Get-Content $_.FullName | ForEach-Object { "TBL:$_" } }
+          foreach ($n in "spot_hardware_native", "spot_native", "corlib_native", "spot_graphics_native") {
+            foreach ($e in "cpp", "h") {
+              $g = Get-ChildItem "BuildOutput" -Recurse -Include "$n.$e" | Select-Object -First 1
+              $c = Get-ChildItem "CLR\Libraries" -Recurse -Include "$n.$e" | Select-Object -First 1
+              if (!$g -or !$c) { "STUB:$n.$e missing generated=$g checked-in=$c"; continue }
+              $k = { ($_ -replace "//.*", "").Trim() }
+              $x = @(Get-Content $c.FullName | ForEach-Object $k | Where-Object { $_ }); $y = @(Get-Content $g.FullName | ForEach-Object $k | Where-Object { $_ })
+              "STUB:$n.$e checked-in=$($x.Count) generated=$($y.Count) same=$(($x -join "`n") -eq ($y -join "`n"))"
+              if ($n -eq "spot_hardware_native") { Compare-Object $x $y | ForEach-Object { "STUB: $($_.SideIndicator) $($_.InputObject)" } }
+            }
+          }
 
       # ------------------------------------------------------------------
       # Upload the hrp2 ELF image produced by the kernel/CLR build and the

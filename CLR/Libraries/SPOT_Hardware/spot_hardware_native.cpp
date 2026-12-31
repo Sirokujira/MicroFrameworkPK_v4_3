@@ -104,7 +104,6 @@ static const CLR_RT_MethodHandler method_lookup[] =
     NULL,
     NULL,
     NULL,
-    NULL,
     Library_spot_hardware_native_Microsoft_SPOT_Hardware_AnalogInput::ReadRaw___I4,
     Library_spot_hardware_native_Microsoft_SPOT_Hardware_AnalogInput::Initialize___STATIC__VOID__MicrosoftSPOTHardwareCpuAnalogChannel__I4,
     Library_spot_hardware_native_Microsoft_SPOT_Hardware_AnalogInput::Uninitialize___STATIC__VOID__MicrosoftSPOTHardwareCpuAnalogChannel,
@@ -173,7 +172,6 @@ static const CLR_RT_MethodHandler method_lookup[] =
     Library_spot_hardware_native_Microsoft_SPOT_Hardware_HardwareProvider::NativeGetAnalogOutputChannelsCount___I4,
     Library_spot_hardware_native_Microsoft_SPOT_Hardware_HardwareProvider::NativeGetAnalogOutputPinForChannel___MicrosoftSPOTHardwareCpuPin__MicrosoftSPOTHardwareCpuAnalogOutputChannel,
     Library_spot_hardware_native_Microsoft_SPOT_Hardware_HardwareProvider::NativeGetAvailableAnalogOutputPrecisionInBitsForChannel___SZARRAY_I4__MicrosoftSPOTHardwareCpuAnalogOutputChannel,
-    NULL,
     NULL,
     NULL,
     NULL,
@@ -284,7 +282,7 @@ static const CLR_RT_MethodHandler method_lookup[] =
 const CLR_RT_NativeAssemblyData g_CLR_AssemblyNative_Microsoft_SPOT_Hardware =
 {
     "Microsoft.SPOT.Hardware", 
-    0x9E2117AF,
+    0x9F213F53,
     method_lookup
 };
 
