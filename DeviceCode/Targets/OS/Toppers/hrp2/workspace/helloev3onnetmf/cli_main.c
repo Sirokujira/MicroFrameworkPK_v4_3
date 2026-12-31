@@ -352,6 +352,15 @@ static void start_netmf(intptr_t unused) {
 	case 0:
 		show_message_box(".NET MF", "The program has ended.");
 		break;
+	case 1:
+		show_message_box(".NET MF", "There is no program (APP.PE).");
+		break;
+	case -13:
+		show_message_box(".NET MF", "APP.PE is too big.");
+		break;
+	case -14:
+		show_message_box(".NET MF", "APP.PE could not be read.");
+		break;
 	case -2:
 		show_message_box(".NET MF", "TINYCLR.DAT was not found.");
 		break;

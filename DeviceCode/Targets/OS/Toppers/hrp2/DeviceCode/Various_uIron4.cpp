@@ -145,6 +145,7 @@ static void StopRuntime()
 int MFmain()
 {
 	int size;
+	int appSize;
 
 	uItron4_assembly = (char *) "TINYCLR.DAT";
 
@@ -160,6 +161,18 @@ int MFmain()
 
 	// the previous run may have loaded a bigger file
 	memset(TinyClr_Dat_Start + size, 0, UITRON4_ASSEMBLY_SIZE - size);
+
+	// the managed program goes right behind the system assemblies, which are
+	// 4-byte aligned; without it the runtime starts and ends at once
+	size = (size + 3) & ~3;
+	appSize = uItron4_loadAssembly((char *) "APP.PE", TinyClr_Dat_Start + size, UITRON4_ASSEMBLY_SIZE - size);
+	if (appSize < 0 && appSize != -2)
+	{
+#if !defined(BUILD_RTM)
+		debug_printf("MFmain: failed to load APP.PE (%d)\r\n", appSize);
+#endif
+		return appSize - 10;
+	}
 
 	// CPU_Reset() and CPU_Halt() come back here through longjmp()
 	switch (setjmp(guItron4_ResetBuffer))
@@ -191,7 +204,7 @@ int MFmain()
 
 	StopRuntime();
 
-	return 0;
+	return (appSize > 0) ? 0 : 1;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////

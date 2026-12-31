@@ -406,6 +406,13 @@
         <!-- the assemblies the runtime loads at startup: goes to the SD card together with hrp2 (TinyClrDat renames tinyclr.dat) -->
         <Error Condition="!Exists('$(BIN_DIR)/tinyclr.dat.fromlastbuildrun')" Text="Build Solutions/ToppersHRP2onEV3/TinyCLR/TinyCLR.proj first. Missing: $(BIN_DIR)/tinyclr.dat.fromlastbuildrun" />
         <Copy SourceFiles="$(BIN_DIR)/tinyclr.dat.fromlastbuildrun" DestinationFiles="$(OBJ_DIR)/TINYCLR.DAT" />
+
+        <!-- the managed program, if the project has one -->
+        <MSBuild Condition="'$(NetmfProgramProject)'!=''" Projects="$(NetmfProgramProject)" Targets="Build" Properties="$(MainProps)" />
+        <MSBuild Condition="'$(NetmfProgramProject)'!=''" Projects="$(NetmfProgramProject)" Targets="NetmfProgramFile" Properties="$(MainProps)">
+            <Output TaskParameter="TargetOutputs" ItemName="NetmfProgramFiles" />
+        </MSBuild>
+        <Copy Condition="'$(NetmfProgramProject)'!=''" SourceFiles="@(NetmfProgramFiles)" DestinationFiles="$(OBJ_DIR)/APP.PE" />
     </Target>
 
     <Target Name="module_cfg1">
