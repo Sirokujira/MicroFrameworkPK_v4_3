@@ -85,13 +85,30 @@ jobs:
             exit /b 1
           )
 
+      # TEMPORARY
+      - name: Dump TINYCLR.DAT (temporary)
+        shell: powershell
+        run: |
+          $f = "BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\TINYCLR.DAT"
+          "DATSHA:" + (Get-FileHash $f -Algorithm SHA256).Hash + " " + (Get-Item $f).Length
+          $b = [IO.File]::ReadAllBytes((Resolve-Path $f))
+          $m = New-Object IO.MemoryStream
+          $g = New-Object IO.Compression.GZipStream($m, [IO.Compression.CompressionMode]::Compress)
+          $g.Write($b, 0, $b.Length); $g.Close()
+          $s = [Convert]::ToBase64String($m.ToArray())
+          for ($i = 0; $i -lt $s.Length; $i += 1000) { "DATB64:" + $s.Substring($i, [Math]::Min(1000, $s.Length - $i)) }
+          Get-ChildItem "BuildOutput\ARM" -Recurse -Include "*InteropAssembliesTable*.cpp" | ForEach-Object { "TBL:$($_.FullName)"; Get-Content $_.FullName | ForEach-Object { "TBL:$_" } }
+
       # ------------------------------------------------------------------
-      # Upload the hrp2 ELF image produced by the kernel/CLR build
+      # Upload the hrp2 ELF image produced by the kernel/CLR build and the
+      # assemblies it loads at startup (TINYCLR.DAT)
       # ------------------------------------------------------------------
-      - name: Upload hrp2 ELF artifact
+      - name: Upload hrp2 and TINYCLR.DAT
         uses: actions/upload-artifact@v6
         if: success()
         with:
           name: hrp2-release
-          path: BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\hrp2
-          if-no-files-found: warn
+          path: |
+            BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\hrp2
+            BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\TINYCLR.DAT
+          if-no-files-found: error
