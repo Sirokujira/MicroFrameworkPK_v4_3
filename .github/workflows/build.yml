@@ -85,17 +85,23 @@ jobs:
             exit /b 1
           )
 
-      # TEMPORARY: dump tinyclr.dat into the log so it can be tested under an emulator
-      - name: Dump tinyclr.dat (temporary)
+      # TEMPORARY: dump the managed assemblies into the log so they can be tested under an emulator
+      - name: Dump managed assemblies (temporary)
         shell: powershell
         run: |
-          Get-ChildItem BuildOutput\ARM -Recurse -Include tinyclr.dat,tinyclr.axf,CLR_RT_InteropAssembliesTable.cpp | ForEach-Object { "$($_.Length) $($_.FullName)" }
-          $f = Get-ChildItem BuildOutput\ARM -Recurse -Include tinyclr.dat | Select-Object -First 1
-          $ms = New-Object IO.MemoryStream
-          $gz = New-Object IO.Compression.GZipStream($ms, [IO.Compression.CompressionMode]::Compress)
-          $b = [IO.File]::ReadAllBytes($f.FullName); $gz.Write($b, 0, $b.Length); $gz.Close()
-          $s = [Convert]::ToBase64String($ms.ToArray())
-          for ($i = 0; $i -lt $s.Length; $i += 1000) { "DAT64:" + $s.Substring($i, [Math]::Min(1000, $s.Length - $i)) }
+          Get-ChildItem . -Recurse -Include *.pe,tinyclr.axf,*InteropAssembliesTable.*,MetaDataProcessor.exe,mscorlib.dll -ErrorAction SilentlyContinue | ForEach-Object { "FILE:$($_.Length) $($_.FullName)" }
+          $o = "BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf"
+          $w = "DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf"
+          Compare-Object (Get-Content "$w\kernel_cfg.h") (Get-Content "$o\kernel_cfg.h") | ForEach-Object { "HDIFF:$($_.SideIndicator) $($_.InputObject)" }
+          Get-ChildItem $o | ForEach-Object { "OBJ:$($_.Length) $($_.Name)" }
+          foreach ($f in (Get-ChildItem BuildOutput -Recurse -Include mscorlib.pe,Microsoft.SPOT.Native.pe -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "\\le\\" })) {
+            $ms = New-Object IO.MemoryStream
+            $gz = New-Object IO.Compression.GZipStream($ms, [IO.Compression.CompressionMode]::Compress)
+            $b = [IO.File]::ReadAllBytes($f.FullName); $gz.Write($b, 0, $b.Length); $gz.Close()
+            $s = [Convert]::ToBase64String($ms.ToArray())
+            for ($i = 0; $i -lt $s.Length; $i += 1000) { "DAT64:$($f.Name):" + $s.Substring($i, [Math]::Min(1000, $s.Length - $i)) }
+          }
+          exit 0
 
       # ------------------------------------------------------------------
       # Upload the hrp2 ELF image produced by the kernel/CLR build
