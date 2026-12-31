@@ -85,6 +85,18 @@ jobs:
             exit /b 1
           )
 
+      # TEMPORARY: dump tinyclr.dat into the log so it can be tested under an emulator
+      - name: Dump tinyclr.dat (temporary)
+        shell: powershell
+        run: |
+          Get-ChildItem BuildOutput\ARM -Recurse -Include tinyclr.dat,tinyclr.axf,CLR_RT_InteropAssembliesTable.cpp | ForEach-Object { "$($_.Length) $($_.FullName)" }
+          $f = Get-ChildItem BuildOutput\ARM -Recurse -Include tinyclr.dat | Select-Object -First 1
+          $ms = New-Object IO.MemoryStream
+          $gz = New-Object IO.Compression.GZipStream($ms, [IO.Compression.CompressionMode]::Compress)
+          $b = [IO.File]::ReadAllBytes($f.FullName); $gz.Write($b, 0, $b.Length); $gz.Close()
+          $s = [Convert]::ToBase64String($ms.ToArray())
+          for ($i = 0; $i -lt $s.Length; $i += 1000) { "DAT64:" + $s.Substring($i, [Math]::Min(1000, $s.Length - $i)) }
+
       # ------------------------------------------------------------------
       # Upload the hrp2 ELF image produced by the kernel/CLR build
       # ------------------------------------------------------------------
