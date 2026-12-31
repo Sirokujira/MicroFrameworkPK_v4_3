@@ -6,14 +6,9 @@
    
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 
-#if 1 // Global Lock activated
+#include "uItron4API.h"
 
-//extern "C"
-//{
-// UINT32   linux_InterruptsAreEnabled();
-// void     linux_InterruptDisable();
-// void     linux_InterruptEnable();
-//}
+// The interrupt mask is emulated, see uItron4API.c.
 
 #define ENABLE_STATE 0
 
@@ -23,7 +18,7 @@ SmartPtr_IRQ::SmartPtr_IRQ(void* context)
     Disable();
 }
 
-SmartPtr_IRQ::~SmartPtr_IRQ() 
+SmartPtr_IRQ::~SmartPtr_IRQ()
 {
     Restore();
 }
@@ -35,9 +30,7 @@ BOOL SmartPtr_IRQ::WasDisabled()
 
 void SmartPtr_IRQ::Acquire()
 {
-    UINT32 Cp = m_state;
-
-    if(Cp != ENABLE_STATE)
+    if(m_state != ENABLE_STATE)
     {
         Disable();
     }
@@ -45,129 +38,55 @@ void SmartPtr_IRQ::Acquire()
 
 void SmartPtr_IRQ::Release()
 {
-    UINT32 Cp = m_state;
-
-    if(Cp == ENABLE_STATE)
+    if(m_state == ENABLE_STATE)
     {
-	    // Cp = !linux_InterruptsAreEnabled();
-		// linux_InterruptEnable();
-        m_state = Cp;
+        m_state = !uItron4_InterruptsAreEnabled();
+        uItron4_InterruptEnable();
     }
 }
 
 void SmartPtr_IRQ::Probe()
 {
-    UINT32 Cp = m_state;
-
-    if(Cp == ENABLE_STATE)
+    if(m_state == ENABLE_STATE)
     {
-		// linux_InterruptEnable();
-		// linux_InterruptDisable();
+        uItron4_InterruptEnable();
+        uItron4_InterruptDisable();
     }
 }
 
 BOOL SmartPtr_IRQ::GetState(void* context)
 {
-	UINT32 Cp;
-	
-    // Cp = !linux_InterruptsAreEnabled();
-
-    // return (Cp == ENABLE_STATE);
-	return FALSE;
+    return uItron4_InterruptsAreEnabled();
 }
 
 BOOL SmartPtr_IRQ::ForceDisabled(void* context)
 {
-    UINT32 Cp;
+    BOOL enabled = uItron4_InterruptsAreEnabled();
 
-    // Cp = !linux_InterruptsAreEnabled();
-	// linux_InterruptDisable();
-    // return (Cp == ENABLE_STATE);
-	
-	return FALSE;
+    uItron4_InterruptDisable();
+
+    return enabled;
 }
 
 BOOL SmartPtr_IRQ::ForceEnabled(void* context)
 {
-    UINT32 Cp;
+    BOOL enabled = uItron4_InterruptsAreEnabled();
 
-    // Cp = !linux_InterruptsAreEnabled();
-	// linux_InterruptEnable();
-    // return (Cp == ENABLE_STATE);
-	
-	return FALSE;
+    uItron4_InterruptEnable();
+
+    return enabled;
 }
 
 void SmartPtr_IRQ::Disable()
 {
-	UINT32 Cp;
-
-	// Cp = !linux_InterruptsAreEnabled();
-	// linux_InterruptDisable();
-    // m_state = Cp;
-	return ;
+    m_state = !uItron4_InterruptsAreEnabled();
+    uItron4_InterruptDisable();
 }
 
 void SmartPtr_IRQ::Restore()
 {
-    UINT32 Cp = m_state;
-
-    if(Cp == ENABLE_STATE)
+    if(m_state == ENABLE_STATE)
     {
-		// linux_InterruptEnable();
+        uItron4_InterruptEnable();
     }
 }
-
-#else
-// Those are from GlobalLock_stubs.cpp
-
-SmartPtr_IRQ::SmartPtr_IRQ(void* context)
-{ 
-}
-
-SmartPtr_IRQ::~SmartPtr_IRQ() 
-{ 
-}
-
-BOOL SmartPtr_IRQ::WasDisabled()
-{
-    return TRUE;
-    
-}
-
-void SmartPtr_IRQ::Acquire()
-{
-}
-
-void SmartPtr_IRQ::Release()
-{
-}
-
-void SmartPtr_IRQ::Probe()
-{
-}
-
-BOOL SmartPtr_IRQ::GetState(void* context)
-{
-    return TRUE;
-}
-
-BOOL SmartPtr_IRQ::ForceDisabled(void* context)
-{
-    return TRUE;    
-}
-
-BOOL SmartPtr_IRQ::ForceEnabled(void* context)
-{
-    return TRUE; 
-}
-
-void SmartPtr_IRQ::Disable()
-{
-}
-
-void SmartPtr_IRQ::Restore()
-{
-}
-
-#endif

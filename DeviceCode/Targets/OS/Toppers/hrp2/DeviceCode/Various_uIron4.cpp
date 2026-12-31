@@ -7,34 +7,15 @@
 //--//
 // adding your native codes here...
 
-#ifdef PLATFORM_ARM_TOPPERSHRP2
 #include "tinyclr_application.h"
-// extern TinyClr_Dat_Start
-#include "tinyhal.h"
-#endif
 
 #include "uItron4API.h"
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-
-#define DebuggerPort_Flush(p) \
-	fflush(stdout)
-
-#define DebuggerPort_Write(port, buffer, len ) \
-	fwrite(buffer, len, 1, stdout)
 
 #ifdef vsnprintf
 #undef vsnprintf
 #endif
 ////////////////////////////////////////////////////////////////////////////////////////////////////
-
-/*
-#ifdef __cplusplus
-extern "C"
-{
-void uItron4_assert(int i);
-}
-#endif
-*/
 
 #ifdef __cplusplus
 extern "C"
@@ -43,29 +24,33 @@ void MFabort(void);
 }
 #endif
 
-#ifdef __cplusplus
-extern "C"
-{
-void MFmain();
-} // extern "C"
-#endif
-
-/*
-extern "C"
-{
-  int uItron4_vsnprintf(char *buffer, size_t size, char *format, va_list arg )
-  {
-	return(vsnprintf(buffer, size, format, arg));
-  }
-} // extern "C"
-*/
-
 #if !defined(BUILD_RTM)
 int uItron4_debug;
 #endif
 char *uItron4_assembly;
-char TinyClr_Dat_Start[128*1024]; //128KB for Assembly
-char TinyClr_Dat_End  [1       ];
+
+//
+// Memory blocks. The runtime takes everything between two symbols, and the order in which the
+// linker places separate variables is not defined, so the symbols are aliases into one array.
+// HeapEnd and CustomHeapEnd are the last word of their block, TinyClr_Dat_End is behind it.
+//
+extern "C"
+{
+char uItron4_AssemblyArea[UITRON4_ASSEMBLY_SIZE]    __attribute__((aligned(8)));
+char uItron4_HeapArea[UITRON4_HEAP_SIZE]            __attribute__((aligned(8)));
+char uItron4_CustomHeapArea[UITRON4_CUSTOM_HEAP_SIZE] __attribute__((aligned(8)));
+}
+
+#define TO_STRING_(x) #x
+#define TO_STRING(x)  TO_STRING_(x)
+#define ALIAS(name, target) asm(".global " #name "\n.set " #name ", " target)
+
+ALIAS(TinyClr_Dat_Start, "uItron4_AssemblyArea");
+ALIAS(TinyClr_Dat_End,   "uItron4_AssemblyArea + "   TO_STRING(UITRON4_ASSEMBLY_SIZE));
+ALIAS(HeapBegin,         "uItron4_HeapArea");
+ALIAS(HeapEnd,           "uItron4_HeapArea + "       TO_STRING(UITRON4_HEAP_SIZE) " - 4");
+ALIAS(CustomHeapBegin,   "uItron4_CustomHeapArea");
+ALIAS(CustomHeapEnd,     "uItron4_CustomHeapArea + " TO_STRING(UITRON4_CUSTOM_HEAP_SIZE) " - 4");
 
 #if !defined(BUILD_RTM)
 
@@ -76,7 +61,8 @@ void debug_printf(char const* format, ... )
 
     va_start( arg_ptr, format );
 
-	int len = vsnprintf( buffer, sizeof(buffer)-1, format, arg_ptr );
+	int len = vsnprintf( buffer, sizeof(buffer), format, arg_ptr );
+	if (len >= (int)sizeof(buffer)) len = sizeof(buffer) - 1; // truncated
     // flush existing characters
     DebuggerPort_Flush( USART_DEFAULT_PORT );
 
@@ -96,7 +82,8 @@ void lcd_printf(char const * format,...)
 
     va_start( arg_ptr, format );
 
-	int len = vsnprintf( buffer, sizeof(buffer)-1, format, arg_ptr );
+	int len = vsnprintf( buffer, sizeof(buffer), format, arg_ptr );
+	if (len >= (int)sizeof(buffer)) len = sizeof(buffer) - 1; // truncated
     // flush existing characters
     DebuggerPort_Flush( USART_DEFAULT_PORT );
 
@@ -140,15 +127,6 @@ int hal_strncmp_s(const char* str1, const char* str2, size_t num )
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////
 
-/*
-#ifdef __cplusplus
-void uItron4_assert(int i)
-{
-	ASSERT(i);
-}
-#endif
-*/
-
 #ifdef __cplusplus
 void MFabort(void)
 {
@@ -156,107 +134,64 @@ void MFabort(void)
 #endif
 
 
-void* CustomHeap();
-void* Heap();
-size_t CustomHeapSize();
-size_t HeapSize();
-
-size_t HeapSize()       { return(uItron4_HeapSize()); }
-size_t CustomHeapSize() { return(uItron4_CustomHeapSize()); }
-void*  Heap()           { debug_printf(" H:%p\r\n", guItron4_Heap);       return (guItron4_Heap); }
-void*  CustomHeap()     { debug_printf("CH:%p\r\n", guItron4_CustomHeap); return (guItron4_CustomHeap); }
-
-// Dummy declaration
-int HeapBegin;
-int HeapEnd;
-int CustomHeapBegin;
-int CustomHeapEnd;
-
 //-//
-void MFmain()
+static void StopRuntime()
+{
+	HAL_Uninitialize();
+
+	HAL_Time_Uninitialize(); // stops NETMF_TIMER_TASK
+}
+
+int MFmain()
 {
 	int size;
-	int ReturnValue;
 
-	// uItron4_assembly = (char *) "TINYCLR.DAT";
 	uItron4_assembly = (char *) "TINYCLR.DAT";
 
-	// 引数チェック
-	// タイマ周りの設定
-	// uItron4_load_options();
-	// if (LINUXDBG > 0)
-	// {
-	// 	LINUXDBG_print("debug:%d, CWD:%s, Assembly:%s \r\n", LINUXDBG, getcwd(NULL, 0), uItron4_assembly);
-	// }
-
 	// Assembly IOs
-	// メモリ上に TinyClr_Dat_Start 関数の実体を展開する?
-	size = uItron4_loadAssembly(uItron4_assembly, TinyClr_Dat_Start);
+	size = uItron4_loadAssembly(uItron4_assembly, TinyClr_Dat_Start, UITRON4_ASSEMBLY_SIZE);
 	if (size <= 0)
 	{
 #if !defined(BUILD_RTM)
 		debug_printf("MFmain: failed to load %s (%d)\r\n", uItron4_assembly, size);
 #endif
-		return; // nothing has been allocated yet, so there is nothing to release
-	}
-	// if (LINUXDBG > 3)
-	// {
-	// 	LINUXDBG_print("Assembly:%s loaded size:%d\r\n", uItron4_assembly, size);
-	// }
-
-	guItron4_Heap = uItron4_allocHeap();
-	if (NULL == guItron4_Heap)
-	{
-		// LINUXDBG_error("##### MFmain: allocHeap Error ! #####\r\n");
-	}
-	
-	guItron4_CustomHeap = uItron4_allocCustomHeap();
-	if (NULL == guItron4_CustomHeap)
-	{
-		// LINUXDBG_error("##### MFmain: allocCustomHeap Error ! #####\r\n");
+		return (size < 0) ? size : -1; // nothing has been started yet
 	}
 
-/*
-REBOOT:
-    if((ReturnValue = setjmp(guItron4_ResetBuffer)) == 0)
-    {
+	// the previous run may have loaded a bigger file
+	memset(TinyClr_Dat_Start + size, 0, UITRON4_ASSEMBLY_SIZE - size);
+
+	// CPU_Reset() and CPU_Halt() come back here through longjmp()
+	switch (setjmp(guItron4_ResetBuffer))
+	{
+	case RESTART:
+#if !defined(BUILD_RTM)
+		debug_printf("MFmain: restart\r\n");
+#endif
+		StopRuntime();
+		// fall through
+	case 0:
 		InitCRuntime();
 
-#ifdef PLATFORM_ARM_TOPPERSHRP2
 		CPU_Initialize();
 
 		HAL_Time_Initialize();
 
 		HAL_Initialize();
-#endif
 
-		if (LINUXDBG > 0)
-		{
-			// LINUXDBG_print("HAL: H=%p(%d), C=%p(%d)\r\n", 				guItron4_Heap, uItron4_HeapSize(),				guItron4_CustomHeap, uItron4_CustomHeapSize());
-		}
-#ifdef PLATFORM_ARM_TOPPERSHRP2
 		ApplicationEntryPoint();
+		break;
+
+	default: // SHUTDOWN
+#if !defined(BUILD_RTM)
+		debug_printf("MFmain: shutdown\r\n");
 #endif
-		HAL_Uninitialize();
-		// HAL_Time_Uninitialize();
+		break;
 	}
-	else if (ReturnValue == RESTART)
-	{
-		debug_printf("Restarted by longjmp()...\n");
-		goto REBOOT;
-	}
-	else if (ReturnValue == SHUTDOWN)
-	{
-		debug_printf("Terminate by shutdown from longjmp()...\n");
-	}
-	else
-	{
-		debug_printf("Unknown terminate by longjmp()...\n");
-	}
-	// LINUXDBG_print("MFmain Terminated.\n");
-*/
-	uItron4_freeHeap(guItron4_Heap);
-	uItron4_freeHeap(guItron4_CustomHeap);
+
+	StopRuntime();
+
+	return 0;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////
@@ -267,10 +202,8 @@ extern "C" {
 
 	void periodic_timer()
 	{
-		// SOCKETS_ProcessSocketActivity(SOCK_SOCKET_ERROR);
-
 		// this also schedules the next one, if there is one
-		// HAL_COMPLETION::DequeueAndExec();
+		HAL_COMPLETION::DequeueAndExec();
 	}
 }
 ///////////////////////////////////////////////////////////////////////////////////////////

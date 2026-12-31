@@ -216,11 +216,16 @@
         <CFiles Include="..\..\target\ev3_gcc\api\src\ev3api_sensor.c" />
         
         <!-- netmf on OS -->
-        <CFiles Include="..\..\DeviceCode\uIron4API.c" />
+        <CFiles Include="..\..\DeviceCode\uItron4API.c" />
+        <CFiles Include="..\..\DeviceCode\ToppersHRP2_kernel.c" />
         <CPPFiles Include="..\..\DeviceCode\configuration.cpp" />
         <CPPFiles Include="..\..\DeviceCode\cpu.cpp" />
         <CPPFiles Include="..\..\DeviceCode\GlobalLock.cpp" />
         <CPPFiles Include="..\..\DeviceCode\Various_uIron4.cpp" />
+        <CPPFiles Include="..\..\DeviceCode\ToppersHRP2_port.cpp" />
+        <CPPFiles Include="..\..\DeviceCode\ConfigSector\configSection.cpp" />
+        <CPPFiles Include="$(SPOCLIENT)\Solutions\ToppersHRP2onEV3\TinyCLR\tinyclr.cpp" />
+        <CPPFiles Include="$(SPOCLIENT)\Solutions\ToppersHRP2onEV3\TinyCLR\allocator.cpp" />
         
         <!-- kernel用 -->
         <!-- start -->
@@ -392,6 +397,95 @@
         <CFiles Include="cli_main.c" />
         <CFiles Include="cli_motor.c" />
         <CFiles Include="cli_sensor.c" />
+    </ItemGroup>
+
+    <!--
+        .NET MF runtime, linked into the kernel image.
+        The libraries are built by Solutions\ToppersHRP2onEV3\TinyCLR\TinyCLR.proj, which has to be built first.
+        This is its library list without the bare metal parts (boot, MMU, cache, interrupts, clock, power,
+        debugger port), which the kernel or DeviceCode\*.cpp above provide, and without the PKCS11/OpenSSL parts.
+    -->
+    <ItemGroup>
+        <NetmfObjs Include="configuration;cpu;GlobalLock;Various_uIron4;ToppersHRP2_port;configSection;tinyclr;allocator" />
+        <NetmfIndependentLibs Include="Core.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="Hardware.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="InterruptHandler.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="HeapPersistence.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="I2C.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="IOPort.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="RPC_stub.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="Serialization.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="Xml.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="Debugger.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="Debugger_full.$(LIB_EXT)" Condition="'$(FLAVOR)'!='rtm'" />
+        <NetmfIndependentLibs Include="Debugger_minimal.$(LIB_EXT)" Condition="'$(FLAVOR)'=='rtm'" />
+        <NetmfIndependentLibs Include="Diagnostics.$(LIB_EXT)" Condition="'$(FLAVOR)'!='rtm'" />
+        <NetmfIndependentLibs Include="Diagnostics_stub.$(LIB_EXT)" Condition="'$(FLAVOR)'=='rtm'" />
+        <NetmfIndependentLibs Include="Graphics_stub.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="CorLib.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="SPOT.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="SPOT_Serialization.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="SPOT_Graphics.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="SPOT_Hardware.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="SPOT_Hardware_SerialPort.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="System_Xml.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="Messaging.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="CLRStartup.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="CRC.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="WireProtocol.$(LIB_EXT)" />
+        <NetmfIndependentLibs Include="SPOT_Messaging_stub.$(LIB_EXT)" />
+        <NetmfLibs Include="MFUpdate_PAL_stub.$(LIB_EXT)" />
+        <NetmfLibs Include="SimpleStorage_PAL.$(LIB_EXT)" />
+        <NetmfLibs Include="LargeBuffer_hal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="Watchdog_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="palevent_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="Gesture_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="Time_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="batterycharger_hal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="batterymeasurement_hal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="Display_Font8x8.$(LIB_EXT)" />
+        <NetmfLibs Include="asyncproccall_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="Buttons_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="DebuggerPort_SSL_config_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="i2c_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="sockets_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="usart_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="usart_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="usb_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="config_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="fs_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="FS_Config_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="events_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="graphics_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="heap_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="piezo_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="SimpleHeap.$(LIB_EXT)" />
+        <NetmfLibs Include="SimpleHeap_config.$(LIB_EXT)" />
+        <NetmfLibs Include="tinycrt_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="blockstorage_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="lcd_hal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_prestackinit_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_cache_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_i2c_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_spi_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_watchdog_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_gpio_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_intc_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="backlight_hal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_LCD_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_ebiu_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="TimeService_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_DA_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_pwm_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_analog_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="BlockStorage_AddDevices_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="cpu_usart_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="ssl_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="native_double_pal.$(LIB_EXT)" />
+        <NetmfLibs Include="Ink_pal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="virtualkey_hal_stubs.$(LIB_EXT)" />
+        <NetmfLibs Include="MyFirstLibrary.$(LIB_EXT)" />
+        <NetmfLibs Include="InteropAssembliesTable.$(LIB_EXT)" />
     </ItemGroup>
     
     <Import Project="$(SPOCLIENT)/tools/targets/Toppers.SPOT.System.Targets" />

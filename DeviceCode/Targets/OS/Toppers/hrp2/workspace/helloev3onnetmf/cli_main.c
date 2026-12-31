@@ -345,6 +345,25 @@ static void test_brick(intptr_t unused) {
 	cme->handler(cme->exinf);
 }
 
+extern int MFmain(void);
+
+static void start_netmf(intptr_t unused) {
+	switch (MFmain()) {
+	case 0:
+		show_message_box(".NET MF", "The program has ended.");
+		break;
+	case -2:
+		show_message_box(".NET MF", "TINYCLR.DAT was not found.");
+		break;
+	case -3:
+		show_message_box(".NET MF", "TINYCLR.DAT is too big.");
+		break;
+	default:
+		show_message_box(".NET MF", "TINYCLR.DAT could not be read.");
+		break;
+	}
+}
+
 static const CliMenuEntry entry_tab[] = {
 	{ .key = '1', .title = "Connect device", .handler = connect_device },
 //	{ .key = '1', .title = "Connect Sensor", .handler = connect_sensor },
@@ -352,6 +371,7 @@ static const CliMenuEntry entry_tab[] = {
 	{ .key = '3', .title = "Test sensor", .handler = test_sensor },
 	{ .key = '4', .title = "Test motor", .handler = test_motor },
 	{ .key = '5', .title = "Test brick", .handler = test_brick },
+	{ .key = '6', .title = "Start .NET MF", .handler = start_netmf },
 //	{ .key = '5', .title = "Test LED", .handler = test_led },
 //	{ .key = '6', .title = "Test Button", .handler = test_button },
 //	{ .key = '7', .title = "Test Speaker", .handler = test_speaker },

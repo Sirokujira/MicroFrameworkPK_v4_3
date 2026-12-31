@@ -7,27 +7,22 @@
 //--//
 
 
-extern const ConfigurationSector g_ConfigurationSector;
-
-//const ConfigurationSector g_ConfigurationSector;
-
-
-
-
 OEM_MODEL_SKU OEM_Model_SKU;
-/*
+
 HAL_SYSTEM_CONFIG HalSystemConfig =
 {
     { TRUE },                                       // HAL_DRIVER_CONFIG_HEADER Header;
             
     //--//
 
+    // The debugger and messaging speak a binary protocol. Keep them off the text port, because
+    // that one goes to stdout, see DebuggerPort_Write() in ToppersHRP2_port.cpp.
     {                                               // UINT32      DebuggerPorts[MAX_DEBUGGERS];
-        DEBUGGER_PORT,
+        COM_DEBUG,
     },
 
     {                                               // Mesagging Ports
-        MESSAGING_PORT,
+        COM_DEBUG,
     },
 
     //--//
@@ -36,10 +31,10 @@ HAL_SYSTEM_CONFIG HalSystemConfig =
     115200,                                         // UINT32  USART_DefaultBaudRate;
     STDIO,                                          // COM_HANDLE  stdio;
 
-    { 0, 4*1024*1024 },                             // HAL_SYSTEM_MEMORY_CONFIG RAM1;
-    { 0x10000000, 2*1024*1024 },                    // HAL_SYSTEM_MEMORY_CONFIG FLASH;
+    { 0xC0000000, 64*1024*1024 },                   // HAL_SYSTEM_MEMORY_CONFIG RAM1;
+    { 0, 0 },                                       // HAL_SYSTEM_MEMORY_CONFIG FLASH;
 };
-*/
+
 /***************************************************************************/
 
 // const char HalName[] = HAL_SYSTEM_NAME;

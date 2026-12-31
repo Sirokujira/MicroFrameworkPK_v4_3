@@ -11,7 +11,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
-#include <time.h>
 #include <setjmp.h>
 
 #if !defined(BUILD_RTM)
@@ -27,8 +26,9 @@
 
 #define HAL_COMPLETION_IDELEVALUE 0x000FFFFFFFFFFFFFull
 
-#define UITRON4_HEAP_SIZE ((1024*1024)+(256*1024)) //1.25MB,0x00140000
-#define UITRON4_CUSTOM_HEAP_SIZE 0
+#define UITRON4_HEAP_SIZE        ((1024*1024)+(256*1024)) // 1.25MB, managed heap
+#define UITRON4_CUSTOM_HEAP_SIZE (256*1024)               // private_malloc()
+#define UITRON4_ASSEMBLY_SIZE    (512*1024)               // TINYCLR.DAT
 
 extern void *guItron4_CustomHeap;
 extern void *guItron4_Heap;
@@ -65,14 +65,6 @@ enum wakeup_actions
 };
 
 //
-//	Debug Options //
-//
-extern int uItron4_opt_ticks;        //'T'
-extern int uItron4_opt_ticks_number;
-extern int uItron4_opt_wait;         //'W'
-extern int uItron4_opt_wait_ms;
-extern int uItron4_opt_assert;       //'E' or 'X'
-//
 //	C_syntax_APIs()... //
 //
 extern int uItron4_USART_Write( int ComPortNum, const char* Data, size_t size );
@@ -88,6 +80,13 @@ extern void uItron4_Time_Exit();
 extern long long uItron4_Time_CurrentTicks();
 extern void uItron4_Time_SetCompare(unsigned long long CompareValue);
 extern void uItron4_Time_Sleep_MicroSeconds(unsigned long uSec);
+extern void uItron4_Time_Tick(void); // called every millisecond by NETMF_TIMER_TASK
+
+// kernel services, see ToppersHRP2_kernel.c
+extern unsigned long uItron4_Kernel_Time(void);         // microseconds, 32 bit
+extern void          uItron4_Kernel_Delay(unsigned ms);
+extern void          uItron4_Kernel_TimerStart(void);
+extern void          uItron4_Kernel_TimerStop(void);
 
 extern void uItron4_CPU_Change_State(int status);
 extern void uItron4_CPU_Restart(void);
@@ -98,21 +97,15 @@ extern int  uItron4_InterruptsAreEnabled(void);
 extern void uItron4_InterruptEnable(void);
 extern void uItron4_InterruptDisable(void);
 
-extern void*  uItron4_allocHeap(void);
-extern void*  uItron4_allocCustomHeap(void);
-extern size_t uItron4_HeapSize(void);
-extern size_t uItron4_CustomHeapSize(void);
-extern void   uItron4_freeHeap ( void*  ptr );
-
-extern int    uItron4_loadAssembly(char *name, char *addr);
-// extern int    uItron4_load_options(int ac, char **av);
-extern int    uItron4_load_options();
+extern int    uItron4_loadAssembly(char *name, char *addr, int size);
 
 extern void uItron4_debug_printf( const char* format, ... );
 
 extern void periodic_timer();
 
-extern void uItron4_assert(int i);
+// Runs the .NET MF runtime. Returns 0 when the managed program ended,
+// or a negative value when TINYCLR.DAT could not be loaded.
+extern int MFmain(void);
 
 #ifdef __cplusplus
 }

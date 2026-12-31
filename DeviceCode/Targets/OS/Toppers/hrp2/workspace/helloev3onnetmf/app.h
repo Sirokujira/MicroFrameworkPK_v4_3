@@ -72,6 +72,9 @@
 #define	STACK_SIZE		4096		/* タスクのスタックサイズ */
 #endif /* STACK_SIZE */
 
+#define MAIN_STACK_SIZE			(64 * 1024)	/* runs the .NET MF interpreter */
+#define NETMF_TIMER_STACK_SIZE	8192
+
 /*
  *  関数のプロトタイプ宣言
  */
@@ -129,6 +132,7 @@ extern int32_t default_menu_font_height;
 
 extern void	task(intptr_t exinf);
 extern void	main_task(intptr_t exinf);
+extern void	netmf_timer_task(intptr_t exinf);
 extern void balance_task(intptr_t exinf);
 extern void idle_task(intptr_t exinf);
 

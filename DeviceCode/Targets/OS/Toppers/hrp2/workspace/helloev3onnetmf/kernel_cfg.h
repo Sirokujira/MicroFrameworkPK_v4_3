@@ -3,7 +3,7 @@
 #define TOPPERS_KERNEL_CFG_H
 
 #define TNUM_DOMID	1
-#define TNUM_TSKID	58
+#define TNUM_TSKID	59
 #define TNUM_SEMID	28
 #define TNUM_FLGID	19
 #define TNUM_DTQID	0
@@ -27,6 +27,7 @@
 #define PLATFORM_BUSY_TASK	8
 #define APP_INIT_TASK	9
 #define MAIN_TASK	10
+#define NETMF_TIMER_TASK	11
 #define BT_SND_BUF_SEM	1
 #define SERIAL_RCV_SEM1	2
 #define SERIAL_SND_SEM1	3

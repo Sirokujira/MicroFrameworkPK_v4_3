@@ -142,10 +142,15 @@ $
 $  リンカのためのセクション記述の生成
 $
 $FUNCTION SECTION_DESCRIPTION$
-	$IF EQ(ARGV[1], ".rodata")$
-		$RESULT = ".rodata .rodata.str1.4"$
+$	// code built with -ffunction-sections / -fdata-sections must end up in the same place
+	$IF EQ(ARGV[1], ".text")$
+		$RESULT = ".text .text.*"$
+	$ELIF EQ(ARGV[1], ".rodata")$
+		$RESULT = ".rodata .rodata.*"$
+	$ELIF EQ(ARGV[1], ".data")$
+		$RESULT = ".data .data.*"$
 	$ELIF EQ(ARGV[1], ".bss")$
-		$RESULT = ".bss COMMON"$
+		$RESULT = ".bss .bss.* COMMON"$
 	$ELSE$
 		$RESULT = ARGV[1]$
 	$END$

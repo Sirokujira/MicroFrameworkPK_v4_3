@@ -93,7 +93,7 @@
         <!-- kernel? -->
         <!-- target/ev3_gcc/target_design.txt -->
         <TEXT_START_ADDRESS>0xC0008000</TEXT_START_ADDRESS>
-        <DATA_START_ADDRESS>0xC0108000</DATA_START_ADDRESS>
+        <DATA_START_ADDRESS>0xC0208000</DATA_START_ADDRESS>
         <!-- module -->
         <OMIT_DEBUG_INFO>1</OMIT_DEBUG_INFO>
         <BUILD_LOADABLE_MODULE>1</BUILD_LOADABLE_MODULE>
