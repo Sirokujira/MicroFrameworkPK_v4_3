@@ -94,9 +94,15 @@ jobs:
           $w = "DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf"
           Compare-Object (Get-Content "$w\kernel_cfg.h") (Get-Content "$o\kernel_cfg.h") | ForEach-Object { "HDIFF:$($_.SideIndicator) $($_.InputObject)" }
           Get-Content "$o\netmf_link.rsp" | ForEach-Object { "RSP:" + $_.Substring(0, [Math]::Min(300, $_.Length)) }
+          Get-ChildItem "BuildOutput" -Recurse -Include "kernel_cfg.*","kernel_mem*.*","cfg?_out*","netmf_link.rsp","app.o" | Sort-Object LastWriteTime | ForEach-Object { "FIL:$($_.LastWriteTime.ToString('HH:mm:ss.fff')) $($_.Length) $($_.FullName.Substring($PWD.Path.Length))" }
+          Get-ChildItem "DeviceCode\Targets\OS\Toppers\hrp2" -Recurse -Include "kernel_cfg.*","kernel_mem*.*" | ForEach-Object { "FIL:$($_.LastWriteTime.ToString('HH:mm:ss.fff')) $($_.Length) $($_.FullName.Substring($PWD.Path.Length))" }
+          Select-String -Path "$o\kernel_cfg.c" -Pattern "TNUM_STSKID|ustack_MAIN|ustack_NETMF" | ForEach-Object { "SRC:$($_.Line)" }
           $bin = (Get-ChildItem -Path "C:\tools\gcc-arm" -Filter "arm-none-eabi-readelf.exe" -Recurse | Select-Object -First 1).DirectoryName
           & "$bin\arm-none-eabi-readelf.exe" -SW "$o\hrp2" | ForEach-Object { "ELF:$_" }
           & "$bin\arm-none-eabi-size.exe" "$o\hrp2" | ForEach-Object { "ELF:$_" }
+          & "$bin\arm-none-eabi-nm.exe" -S "$o\kernel_cfg.o" | Select-String "tinib_table|ustack_|NETMF" | ForEach-Object { "NMO:$_" }
+          & "$bin\arm-none-eabi-nm.exe" -nS "$o\cfg3_out" | Select-String "kernel_tinib|ustack_|NETMF|netmf_t" | ForEach-Object { "NM3:$_" }
+          Select-String -Path "$o\cfg2_out.ld","$o\cfg3_out.ld" -Pattern "ustack_[A-Z0-9_]+\s*(\(|:)" | ForEach-Object { "LDS:$($_.Filename) $($_.Line)" }
           $x = Get-Content "$o\cfg3_out.syms"; $y = Get-Content "$o\hrp2.syms"
           "SYMDIFF:" + @(Compare-Object $x $y).Count
           $y | Select-String "Heap|TinyClr_Dat|MFmain|uItron4_Kernel| get_utm| netmf_" | ForEach-Object { "SYM:$_" }
