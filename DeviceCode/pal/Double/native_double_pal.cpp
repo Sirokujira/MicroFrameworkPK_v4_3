@@ -22,6 +22,8 @@ inline int __signbitd(double x)
 
 #elif __GNUC__
 
+#undef isgreater
+#undef isless
 #define isgreater(param0,param1) (param0 > param1)
 #define isless(param0,param1)    (param0 < param1)
 

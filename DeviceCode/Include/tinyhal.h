@@ -85,12 +85,13 @@
 #define PLATFORM_ARM
 #define ADS_PACKED
 #define GNU_PACKED  __attribute__((packed))
+#undef  __section // newlib's sys/cdefs.h defines a variant that does not stringize its argument
 #define __section(x) __attribute__((section(#x)))
 #define __irq __attribute__((interrupt))
 #define __forceinline __attribute__((always_inline))
 #define ADS_LINKER_BUG__NOT_ALL_UNUSED_VARIABLES_ARE_REMOVED // Include so that zi variables are correctly sectioned
 
-#define FORCEINLINE __forceinline
+#define FORCEINLINE inline __forceinline
 
 
 #elif defined(arm) || defined(__arm)

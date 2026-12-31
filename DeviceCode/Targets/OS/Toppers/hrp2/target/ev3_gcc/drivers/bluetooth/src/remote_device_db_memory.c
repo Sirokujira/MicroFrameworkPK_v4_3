@@ -37,6 +37,8 @@
 
 #include <string.h>
 #include <stdlib.h>
+#include <kernel.h>
+#include "platform.h"
 
 #include "../btstack/src/remote_device_db.h"
 #include "../btstack/src/btstack_memory.h"

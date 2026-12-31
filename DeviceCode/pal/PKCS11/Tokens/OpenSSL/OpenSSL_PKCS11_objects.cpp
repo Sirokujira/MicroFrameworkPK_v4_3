@@ -230,7 +230,7 @@ CK_RV PKCS11_Objects_OpenSSL::DestroyObject(Cryptoki_Session_Context* pSessionCt
             X509_free(pCert->cert);
         }
         
-        return FreeObject(pSessionCtx, hObject) == NULL ? CKR_OBJECT_HANDLE_INVALID : CKR_OK;
+        return FreeObject(pSessionCtx, hObject) == FALSE ? CKR_OBJECT_HANDLE_INVALID : CKR_OK;
     }
 
     return CKR_OK;

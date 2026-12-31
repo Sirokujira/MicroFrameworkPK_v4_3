@@ -4,6 +4,7 @@
 
 #include "uItron4API.h"
 #include <fcntl.h>
+#include <unistd.h>   // read(),close()
 #include <signal.h>
 #include <sys/stat.h>
 // #include <sys/time.h> // gettimeofday()

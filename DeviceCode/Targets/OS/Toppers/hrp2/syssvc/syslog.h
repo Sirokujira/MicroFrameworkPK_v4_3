@@ -141,7 +141,7 @@ syslog_msk_log(intptr_t logmask, intptr_t lowmask)
  *  ログバッファの状態参照
  */
 Inline ER_UINT
-syslog_ref_log(intptr_t pk_rlog)
+syslog_ref_log(T_SYSLOG_RLOG *pk_rlog)
 {
 	return(cal_svc(TFN_SYSLOG_REF_LOG, (intptr_t) pk_rlog, 0, 0, 0, 0));
 }
