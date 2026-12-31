@@ -113,6 +113,13 @@
         <AssemblyOriginatorKeyMode>File</AssemblyOriginatorKeyMode>
         <OutputType Condition=" '$(TinyCLR_OutputTypeServer)' != ''">$(TinyCLR_OutputTypeServer)</OutputType>
         <TinyCLR_Skip_ConvertResources>true</TinyCLR_Skip_ConvertResources>
+        <!-- Visual Studio 2022 and later no longer ship the .NET Framework 4.5 targeting pack.
+             Keep v4.5 where it is installed, otherwise use the newest installed 4.x pack. -->
+        <HostReferenceAssemblies>$(MSBuildProgramFiles32)\Reference Assemblies\Microsoft\Framework\.NETFramework</HostReferenceAssemblies>
+        <TargetFrameworkVersion Condition="'$(TargetFrameworkVersion)'=='' And Exists('$(HostReferenceAssemblies)\v4.5\mscorlib.dll')">v4.5</TargetFrameworkVersion>
+        <TargetFrameworkVersion Condition="'$(TargetFrameworkVersion)'=='' And Exists('$(HostReferenceAssemblies)\v4.8.1\mscorlib.dll')">v4.8.1</TargetFrameworkVersion>
+        <TargetFrameworkVersion Condition="'$(TargetFrameworkVersion)'=='' And Exists('$(HostReferenceAssemblies)\v4.8\mscorlib.dll')">v4.8</TargetFrameworkVersion>
+        <TargetFrameworkVersion Condition="'$(TargetFrameworkVersion)'=='' And Exists('$(HostReferenceAssemblies)\v4.7.2\mscorlib.dll')">v4.7.2</TargetFrameworkVersion>
         <TargetFrameworkVersion Condition="'$(TargetFrameworkVersion)'== ''">v4.5</TargetFrameworkVersion>
       </PropertyGroup>
     </Otherwise>

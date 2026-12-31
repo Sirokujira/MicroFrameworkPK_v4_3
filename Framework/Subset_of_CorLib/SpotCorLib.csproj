@@ -17,6 +17,8 @@
   <PropertyGroup>
     <!-- CSC overridden options -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Roslyn cannot infer this when compiling mscorlib itself (CS8021); older csc used the same value. -->
+    <RuntimeMetadataVersion>v4.0.30319</RuntimeMetadataVersion>
     <!-- MMP_PE options -->
     <MMP_PE_NoBitmapCompression>true</MMP_PE_NoBitmapCompression>
     <MMP_PE_DumpExports>$(BUILD_TREE_TXT)\$(TargetName)_exports.txt</MMP_PE_DumpExports>
