@@ -88,6 +88,28 @@ extern void          uItron4_Kernel_Delay(unsigned ms);
 extern void          uItron4_Kernel_TimerStart(void);
 extern void          uItron4_Kernel_TimerStop(void);
 
+// EV3 devices, see ToppersHRP2_ev3.c. A negative result is an error code of TOPPERS.
+#define UITRON4_EV3_NOT_READY ((int)0x80000000)
+
+extern int  uItron4_EV3_MotorConfig(int port, int type);
+extern int  uItron4_EV3_MotorSetPower(int port, int power);
+extern int  uItron4_EV3_MotorGetPower(int port);
+extern int  uItron4_EV3_MotorStop(int port, int brake);
+extern int  uItron4_EV3_MotorRotate(int port, int degrees, int speed);
+extern int  uItron4_EV3_MotorIsBusy(int port);
+extern int  uItron4_EV3_MotorGetCount(int port);
+extern int  uItron4_EV3_MotorResetCount(int port);
+extern int  uItron4_EV3_MotorSteer(int left, int right, int power, int turnRatio);
+extern void uItron4_EV3_StopMotors(void);
+extern int  uItron4_EV3_SensorConfig(int port, int type);
+extern int  uItron4_EV3_SensorRead(int port, int mode, int size);
+extern int  uItron4_EV3_TouchIsPressed(int port);
+extern int  uItron4_EV3_ButtonIsPressed(int button);
+extern int  uItron4_EV3_LcdSetFont(int font);
+extern int  uItron4_EV3_LcdDrawString(const char *text, int x, int y);
+extern int  uItron4_EV3_LcdDrawLine(int x0, int y0, int x1, int y1);
+extern int  uItron4_EV3_LcdFillRect(int x, int y, int width, int height, int color);
+
 extern void uItron4_CPU_Change_State(int status);
 extern void uItron4_CPU_Restart(void);
 extern void uItron4_CPU_Sleep(void);

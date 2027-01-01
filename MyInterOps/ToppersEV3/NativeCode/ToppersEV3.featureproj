@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <FeatureName>ToppersEV3</FeatureName>
+    <Guid>{d2f6a9f3-0e43-4a53-9a0b-5c6f5a9c7e21}</Guid>
+    <Description>Motors, sensors, buttons and display of the EV3</Description>
+    <Groups />
+    <TOPPERSEV3_FEATUREPROJ>True</TOPPERSEV3_FEATUREPROJ>
+  </PropertyGroup>
+  <ItemGroup>
+    <DriverLibs Include="ToppersEV3.$(LIB_EXT)" />
+    <InteropFeature Include="Toppers_EV3" />
+    <MMP_DAT_CreateDatabase Include="$(BUILD_TREE_CLIENT)\pe\$(ENDIANNESS)\Toppers.EV3.pe" />
+    <RequiredProjects Include="$(SPOCLIENT)\MyInterops\ToppersEV3\NativeCode\dotNetMF.proj" />
+    <RequiredManagedProjects Include="$(SPOCLIENT)\MyInterops\ToppersEV3\ManagedCode\ToppersEV3.csproj" />
+  </ItemGroup>
+</Project>

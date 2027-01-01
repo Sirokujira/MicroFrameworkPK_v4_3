@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Directory>MyInterops\ToppersEV3\NativeCode</Directory>
+    <AssemblyName>ToppersEV3</AssemblyName>
+  </PropertyGroup>
+  <Import Project="$(SPOCLIENT)\tools\targets\Microsoft.SPOT.System.Settings" />
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <IncludePaths Include="DeviceCode\Targets\OS\Toppers\hrp2\DeviceCode" />
+    <HFiles Include="Toppers_EV3.h" />
+    <Compile Include="Toppers_EV3.cpp" />
+    <Compile Include="Toppers_EV3_Native.cpp" />
+  </ItemGroup>
+  <Import Project="$(SPOCLIENT)\tools\targets\Microsoft.SPOT.System.Targets" />
+</Project>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="TinyCLR_Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003" ToolsVersion="4.0">
+  <PropertyGroup>
+    <AssemblyName>Toppers.EV3</AssemblyName>
+    <OutputType>Library</OutputType>
+    <RootNamespace>Toppers.EV3</RootNamespace>
+    <ProjectTypeGuids>{b69e3092-b931-443c-abe7-7e7b65f2a37f};{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}</ProjectTypeGuids>
+    <ProductVersion>9.0.21022</ProductVersion>
+    <SchemaVersion>2.0</SchemaVersion>
+    <ProjectGuid>{5B0E6C0D-7E0B-4C55-8F0E-0E5D1B6C2A17}</ProjectGuid>
+    <AssemblyBothEndian>true</AssemblyBothEndian>
+  </PropertyGroup>
+  <Import Project="$(SPOCLIENT)\tools\Targets\Microsoft.SPOT.CSharp.Targets" />
+  <PropertyGroup>
+    <!-- writes the native method table to compare with ..\NativeCode\Toppers_EV3.cpp -->
+    <MMP_STUB_SKIP>false</MMP_STUB_SKIP>
+    <MMP_STUB_GenerateSkeletonFile>$(BUILD_TREE_STUBS)\Toppers_EV3</MMP_STUB_GenerateSkeletonFile>
+    <MMP_STUB_GenerateSkeletonProject>Toppers_EV3</MMP_STUB_GenerateSkeletonProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Native.cs" />
+    <Compile Include="Motor.cs" />
+    <Compile Include="Sensors.cs" />
+    <Compile Include="Brick.cs" />
+  </ItemGroup>
+</Project>
