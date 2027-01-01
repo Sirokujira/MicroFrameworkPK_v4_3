@@ -7,8 +7,9 @@
 
 #include "ev3api.h"
 #include "platform_interface_layer.h"
-#include "api_common.h"
 #include "uItron4API.h"
+
+extern brickinfo_t _global_ev3_brick_info; // ev3api.c
 
 int uItron4_EV3_MotorConfig(int port, int type)
 {

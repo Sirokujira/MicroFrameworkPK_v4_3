@@ -92,16 +92,18 @@ jobs:
         run: |
           call setenv_gcc.cmd 4.9.3 "%GCC_DIR%"
           cd Temp_EV3Test
-          MSBuild EV3Test.csproj /t:Build /nologo /v:minimal
+          MSBuild EV3Test.csproj /t:Build /p:flavor=release /nologo /v:minimal
           cd ..\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\HelloEV3
           del %CLRROOT%\BuildOutput\public\Release\Client\pe\le\HelloEV3.pe
-          MSBuild HelloEV3.csproj /t:Rebuild /nologo /v:minimal
+          MSBuild HelloEV3.csproj /t:Rebuild /p:flavor=release /nologo /v:minimal
           dir %CLRROOT%\BuildOutput\public\Release\Client\pe\le
       - name: Dump 2 (temporary)
         if: always()
         shell: powershell
         run: |
-          foreach ($n in "OBJ\TINYCLR.DAT", "OBJ\APP.PE", "PE\EV3Test.pe", "PE\HelloEV3.pe") {
+          Get-Content "BuildOutput\public\Release\Client\stubs\Toppers_EV3*.cpp" -ErrorAction SilentlyContinue | % { "STUB:" + $_ }
+          $ErrorActionPreference = "Continue"
+          foreach ($n in "PE\Toppers.EV3.pe", "OBJ\TINYCLR.DAT", "OBJ\APP.PE", "PE\EV3Test.pe", "PE\HelloEV3.pe") {
             $f = Get-Item ($n -replace "^OBJ\\", "BuildOutput\ARM\GCC4.9\le\FLASH\release\ToppersHRP2onEV3\obj\DeviceCode\Targets\OS\Toppers\hrp2\workspace\helloev3onnetmf\" -replace "^PE\\", "BuildOutput\public\Release\Client\pe\le\")
             $ms = New-Object IO.MemoryStream; $gz = New-Object IO.Compression.GZipStream($ms, [IO.Compression.CompressionMode]::Compress)
             $d = [IO.File]::ReadAllBytes($f.FullName); $gz.Write($d, 0, $d.Length); $gz.Close()
@@ -109,7 +111,6 @@ jobs:
             $s = [Convert]::ToBase64String($ms.ToArray())
             for ($i = 0; $i -lt $s.Length; $i += 1000) { "DATB64:$($f.Name):" + $s.Substring($i, [Math]::Min(1000, $s.Length - $i)) }
           }
-          Get-Content "BuildOutput\public\Release\Client\stubs\Toppers_EV3*.cpp" -ErrorAction SilentlyContinue | % { "STUB:" + $_ }
 
       # ------------------------------------------------------------------
       # Upload the hrp2 ELF image produced by the kernel/CLR build, the
