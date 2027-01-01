@@ -3,7 +3,7 @@
 #ifndef _TOPPERS_EV3_H_
 #define _TOPPERS_EV3_H_
 
-#include <TinyCLR_Interop.h>
+#include <TinyCLR_Runtime.h>
 
 struct Library_Toppers_EV3_Toppers_EV3_Native
 {
