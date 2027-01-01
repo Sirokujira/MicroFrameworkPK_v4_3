@@ -16,6 +16,25 @@ __attribute__((weak)) void          uItron4_Kernel_Delay(unsigned ms){ (void)ms;
 __attribute__((weak)) void          uItron4_Kernel_TimerStart(void)  { }
 __attribute__((weak)) void          uItron4_Kernel_TimerStop(void)   { }
 
+__attribute__((weak)) int uItron4_EV3_MotorConfig(int port, int type) { (void)port; (void)type; return -1; }
+__attribute__((weak)) int uItron4_EV3_MotorSetPower(int port, int power) { (void)port; (void)power; return -1; }
+__attribute__((weak)) int uItron4_EV3_MotorGetPower(int port) { (void)port; return -1; }
+__attribute__((weak)) int uItron4_EV3_MotorStop(int port, int brake) { (void)port; (void)brake; return -1; }
+__attribute__((weak)) int uItron4_EV3_MotorRotate(int port, int degrees, int speed) { (void)port; (void)degrees; (void)speed; return -1; }
+__attribute__((weak)) int uItron4_EV3_MotorIsBusy(int port) { (void)port; return -1; }
+__attribute__((weak)) int uItron4_EV3_MotorGetCount(int port) { (void)port; return -1; }
+__attribute__((weak)) int uItron4_EV3_MotorResetCount(int port) { (void)port; return -1; }
+__attribute__((weak)) int uItron4_EV3_MotorSteer(int left, int right, int power, int turnRatio) { (void)left; (void)right; (void)power; (void)turnRatio; return -1; }
+__attribute__((weak)) void uItron4_EV3_StopMotors(void) {  }
+__attribute__((weak)) int uItron4_EV3_SensorConfig(int port, int type) { (void)port; (void)type; return -1; }
+__attribute__((weak)) int uItron4_EV3_SensorRead(int port, int mode, int size) { (void)port; (void)mode; (void)size; return -1; }
+__attribute__((weak)) int uItron4_EV3_TouchIsPressed(int port) { (void)port; return -1; }
+__attribute__((weak)) int uItron4_EV3_ButtonIsPressed(int button) { (void)button; return -1; }
+__attribute__((weak)) int uItron4_EV3_LcdSetFont(int font) { (void)font; return -1; }
+__attribute__((weak)) int uItron4_EV3_LcdDrawString(const char *text, int x, int y) { (void)text; (void)x; (void)y; return -1; }
+__attribute__((weak)) int uItron4_EV3_LcdDrawLine(int x0, int y0, int x1, int y1) { (void)x0; (void)y0; (void)x1; (void)y1; return -1; }
+__attribute__((weak)) int uItron4_EV3_LcdFillRect(int x, int y, int width, int height, int color) { (void)x; (void)y; (void)width; (void)height; (void)color; return -1; }
+
 // Global datas
 void *guItron4_CustomHeap;
 void *guItron4_Heap;
