@@ -218,6 +218,7 @@
         <!-- netmf on OS -->
         <CFiles Include="..\..\DeviceCode\uItron4API.c" />
         <CFiles Include="..\..\DeviceCode\ToppersHRP2_kernel.c" />
+        <CFiles Include="..\..\DeviceCode\ToppersHRP2_ev3.c" />
         <CPPFiles Include="..\..\DeviceCode\configuration.cpp" />
         <CPPFiles Include="..\..\DeviceCode\cpu.cpp" />
         <CPPFiles Include="..\..\DeviceCode\GlobalLock.cpp" />
@@ -487,6 +488,7 @@
         <NetmfLibs Include="Ink_pal_stubs.$(LIB_EXT)" />
         <NetmfLibs Include="virtualkey_hal_stubs.$(LIB_EXT)" />
         <NetmfLibs Include="MyFirstLibrary.$(LIB_EXT)" />
+        <NetmfLibs Include="ToppersEV3.$(LIB_EXT)" />
         <NetmfLibs Include="InteropAssembliesTable.$(LIB_EXT)" />
     </ItemGroup>
 

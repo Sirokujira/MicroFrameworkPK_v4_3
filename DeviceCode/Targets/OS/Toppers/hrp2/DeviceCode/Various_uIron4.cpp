@@ -137,6 +137,8 @@ void MFabort(void)
 //-//
 static void StopRuntime()
 {
+	uItron4_EV3_StopMotors(); // whatever the program left running
+
 	HAL_Uninitialize();
 
 	HAL_Time_Uninitialize(); // stops NETMF_TIMER_TASK

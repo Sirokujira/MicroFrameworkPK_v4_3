@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Microsoft.SPOT;
+using Toppers.EV3;
 
 namespace HelloEV3
 {
@@ -36,9 +37,43 @@ namespace HelloEV3
             }
 
             Debug.Print("timer ticks: " + s_ticks.ToString());
+
+            RunMotorWithTouchSensor();
+
             Debug.Print("Bye!");
 
             // returning from Main ends the runtime and goes back to the menu
+        }
+
+        // Touch sensor on port 1, large motor on port A. Works without them as well.
+        private static void RunMotorWithTouchSensor()
+        {
+            TouchSensor touch = new TouchSensor(SensorPort.Port1);
+            Motor motor = new Motor(MotorPort.A, MotorType.Large);
+            bool running = false;
+
+            Lcd.Clear();
+            Lcd.SetFont(LcdFont.Medium);
+            Lcd.DrawString("Touch: run A", 0, 0);
+            Lcd.DrawString("Back: end", 0, 20);
+
+            while (!Buttons.IsPressed(Button.Back))
+            {
+                bool pressed = touch.IsPressed;
+
+                if (pressed != running)
+                {
+                    running = pressed;
+
+                    if (running) motor.Power = 50;
+                    else motor.Stop(true);
+                }
+
+                Lcd.DrawString("Count: " + motor.Count.ToString() + "     ", 0, 50);
+                Thread.Sleep(50);
+            }
+
+            motor.Stop(false);
         }
 
         private static void Work()

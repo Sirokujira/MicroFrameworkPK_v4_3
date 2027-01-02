@@ -397,7 +397,7 @@
             <!-- the runtime uses 2-byte wchar_t; it does not exchange wide strings with libc -->
             <NetmfLinkLine Include="-Wl,--no-wchar-size-warning" />
             <NetmfLinkLine Include="@(NetmfObjs->'%(Identity).$(OBJ_EXT)')" />
-            <NetmfLinkLine Include="uItron4API.o;ToppersHRP2_kernel.o" />
+            <NetmfLinkLine Include="uItron4API.o;ToppersHRP2_kernel.o;ToppersHRP2_ev3.o" />
             <NetmfLinkLine Include="-Wl,--start-group" />
             <NetmfLinkLine Include="$(NETMF_LINK_LIBS.Replace('\', '/'))" />
         </ItemGroup>
